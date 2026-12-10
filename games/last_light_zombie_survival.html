@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Light — Zombie Survival</title>
+<style>
+:root{--bg:#101820;--panel:#172631;--panel2:#203541;--ink:#eef7f4;--muted:#a9bdc2;--lime:#b8f36b;--cyan:#72dce3;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#263c45,#0c141b 65%);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+button,select{font:inherit}button{border:0;border-radius:10px;padding:11px 16px;background:var(--lime);color:#142018;font-weight:800;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button.secondary{background:#304956;color:var(--ink)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px max(16px,calc((100vw - 1180px)/2));border-bottom:1px solid #ffffff18}
+.logo{font-size:20px;font-weight:950;letter-spacing:2px}.logo span{color:var(--lime)}
+.wrap{max-width:1180px;margin:18px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.gamebox{position:relative;background:#0b1418;border:1px solid #45606a;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px #0007}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;cursor:crosshair}
+.hud{position:absolute;inset:12px 12px auto;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#0b171dcc;border:1px solid #ffffff24;border-radius:9px;padding:7px 10px;font-weight:800;font-size:13px}
+.pill b{color:var(--lime)}
+.overlay{position:absolute;inset:0;background:#081218dc;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{width:min(590px,100%);max-height:95%;overflow:auto;background:linear-gradient(145deg,#203743,#13232c);border:1px solid #65808a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(28px,5vw,44px);line-height:1.02;margin-bottom:10px}h1 em{font-style:normal;color:var(--lime)}.muted{color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:800}
+select{background:#0c1a21;color:var(--ink);border:1px solid #55717b;border-radius:9px;padding:10px;width:100%}
+.customgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:15px 0}
+.weapon{background:#10212a;border:1px solid #47616b;border-radius:11px;padding:10px}.weapon strong{display:block}.weapon small{color:var(--muted);display:block;min-height:36px}.weapon .row{margin-top:7px;align-items:center}.weapon button{padding:7px 10px;font-size:12px}
+.side{display:flex;flex-direction:column;gap:12px}.card{background:#172832dd;border:1px solid #49616a;border-radius:14px;padding:15px}.card h3{margin:0 0 8px;font-size:15px}.card p{margin:0;color:var(--muted);font-size:13px}
+.legend{display:grid;gap:8px}.legend div{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#101f27ee;border:1px solid #ffffff2a;border-radius:10px;padding:9px 14px;font-weight:800;opacity:0;transition:.2s;pointer-events:none}
+.hidden{display:none!important}.help{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:850px){.wrap{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.gamebox{order:0}}
+@media(max-width:520px){.side{grid-template-columns:1fr}.customgrid{grid-template-columns:1fr 1fr}.shop{grid-template-columns:1fr}.modal{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="logo">LAST <span>LIGHT</span></div><div class="muted">ENDLESS SURVIVAL · ARCADE EDITION</div></header>
+<main class="wrap">
+<section class="gamebox">
+ <canvas id="game" width="960" height="600" aria-label="Top-down zombie survival game"></canvas>
+ <div class="hud">
+  <div class="pill">WAVE <b id="waveHud">0</b></div><div class="pill">CREDITS <b id="moneyHud">0</b></div><div class="pill">HEALTH <b id="healthHud">100</b></div><div class="pill">GEAR <b id="weaponHud">Pulse Wand</b></div>
+ </div>
+ <div id="overlay" class="overlay">
+  <div class="modal" id="startPanel">
+   <h1>THE NIGHT<br><em>ISN'T OVER.</em></h1>
+   <p class="muted">Hold out against the strange ones. Earn credits, upgrade your gear, and see how many waves you can survive.</p>
+   <h3>Build your survivor</h3>
+   <div class="customgrid">
+    <div class="field"><label for="skin">Skin tone</label><select id="skin"><option value="#f1c7a5">Warm beige</option><option value="#d99b72">Golden tan</option><option value="#a96f50">Copper</option><option value="#704632">Deep brown</option><option value="#e8d0b4">Porcelain</option><option value="#8f604b">Umber</option></select></div>
+    <div class="field"><label for="hair">Hairstyle</label><select id="hair"><option value="short">Short</option><option value="spiky">Spiky</option><option value="long">Long</option><option value="mohawk">Mohawk</option><option value="bald">Bald</option></select></div>
+    <div class="field"><label for="outfit">Outfit</label><select id="outfit"><option value="#4ec5a1">Field green</option><option value="#648be8">Blue jacket</option><option value="#c87952">Rust hoodie</option><option value="#a58ad6">Violet suit</option><option value="#d1b94c">Hazard yellow</option></select></div>
+   </div>
+   <div class="row"><button id="startBtn">Start surviving</button><button class="secondary" id="howBtn">How to play</button></div>
+   <p class="help">Your look can be changed again between waves.</p>
+  </div>
+  <div class="modal hidden" id="shopPanel">
+   <h1 id="shopTitle">SAFE ZONE</h1><p class="muted" id="shopDesc">Catch your breath, spend credits, then head back out.</p>
+   <div class="row"><div class="pill">CREDITS <b id="shopMoney">0</b></div><div class="pill">NEXT WAVE <b id="nextWave">1</b></div></div>
+   <h3 style="margin-top:17px">Gear locker</h3><div class="shop" id="weaponShop"></div>
+   <h3>Quick appearance change</h3><div class="customgrid">
+    <div class="field"><label>Skin</label><select id="skin2"></select></div><div class="field"><label>Hair</label><select id="hair2"></select></div><div class="field"><label>Outfit</label><select id="outfit2"></select></div>
+   </div>
+   <div class="row"><button id="continueBtn">Continue to next wave</button><button class="secondary" id="restartBtn">Restart run</button></div>
+  </div>
+  <div class="modal hidden" id="howPanel">
+   <h2>How to play</h2><p>Move with <b>WASD</b> or arrow keys. Aim with your mouse and click (or hold Space) to use your equipped gear. Keep moving, avoid the colorful projectiles, and clear every enemy to finish a wave.</p><p>Each cleared wave earns credits. In the safe zone, buy a new gadget or keep saving. Your best wave is the goal!</p><button id="backBtn">Back</button>
+  </div>
+  <div class="modal hidden" id="gameOverPanel">
+   <h1>RUN <em>OVER</em></h1><p class="muted" id="gameOverText">You made it through several waves.</p><button id="gameOverRestart">Try again</button>
+  </div>
+ </div>
+ <div id="toast"></div>
+</section>
+<aside class="side">
+ <div class="card"><h3>Survival record</h3><p>Best wave: <b id="bestWave" style="color:var(--lime)">0</b><br>Enemies cleared: <b id="kills">0</b><br>Current weapon: <b id="sideWeapon">Pulse Wand</b></p></div>
+ <div class="card"><h3>Controls</h3><p><b>WASD / arrows</b> — move<br><b>Mouse</b> — aim<br><b>Click / Space</b> — use gear<br><b>Esc</b> — pause to safe zone</p></div>
+ <div class="card"><h3>Enemy field guide</h3><div class="legend">
+  <div><i class="dot" style="background:#9cbd77"></i> Drifter — steady and ordinary</div>
+  <div><i class="dot" style="background:#f4c45c"></i> Sprinter — quick on its feet</div>
+  <div><i class="dot" style="background:#b18be0"></i> Blob — broad and slow</div>
+  <div><i class="dot" style="background:#e58c69"></i> Spitter — keeps its distance</div>
+  <div><i class="dot" style="background:#74c9d5"></i> Splitter — leaves tiny copies</div>
+  <div><i class="dot" style="background:#db687c"></i> Brute — extra sturdy</div>
+ </div></div>
+ <div class="card"><h3>Wave strategy</h3><p>Circle the arena, watch for incoming globs, and choose gear that suits your play style. Every wave gets busier.</p></div>
+</aside>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+const $=id=>document.getElementById(id);
+const weapons=[
+ {name:'Pulse Wand',cost:0,damage:24,rate:260,speed:8,color:'#a8f3ff',desc:'Reliable starter energy pulses.'},
+ {name:'Triple Spark',cost:90,damage:16,rate:420,speed:7,color:'#ffe58a',spread:0.22,count:3,desc:'Three bright shots in a small fan.'},
+ {name:'Frost Ray',cost:150,damage:18,rate:180,speed:10,color:'#8ceaff',slow:true,desc:'Chills targets for a short time.'},
+ {name:'Boomerang Disc',cost:210,damage:38,rate:650,speed:6,color:'#c8a4ff',pierce:2,desc:'A spinning disc that passes through foes.'},
+ {name:'Comet Launcher',cost:290,damage:65,rate:700,speed:5,color:'#ff9d75',splash:70,desc:'A slow, bright burst with a wide pop.'},
+ {name:'Echo Blaster',cost:360,damage:30,rate:110, speed:9,color:'#a7f58a',desc:'Fast repeating energy bolts.'},
+ {name:'Nova Orb',cost:500,damage:105,rate:950,speed:4.5,color:'#ff83d1',splash:105,desc:'A huge starburst of harmless-looking energy.'},
+ {name:'Prism Repeater',cost:650,damage:42,rate:150,speed:12,color:'#fff',pierce:3,desc:'Precise high-speed prism shots.'}
+];
+let player={x:W/2,y:H/2,r:15,hp:100,max:100,speed:3.2,skin:'#f1c7a5',hair:'short',outfit:'#4ec5a1'};
+let enemies=[],shots=[],enemyShots=[],particles=[],keys={},mouse={x:W/2+100,y:H/2,down:false};
+let wave=0,money=120,kills=0,best=0,active=false,between=true,spawnLeft=0,spawnTimer=0,lastShot=0,lastTime=0,weaponIndex=0,owned=new Set([0]),currentWeapon=0,toastTimer=0;
+function showPanel(which){['startPanel','shopPanel','howPanel','gameOverPanel'].forEach(id=>$(id).classList.toggle('hidden',id!==which));$('overlay').classList.remove('hidden');}
+function hideOverlay(){$('overlay').classList.add('hidden')}
+function notify(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1500)}
+function updateHud(){$('waveHud').textContent=wave;$('moneyHud').textContent=money;$('healthHud').textContent=Math.max(0,Math.ceil(player.hp));$('weaponHud').textContent=weapons[currentWeapon].name;$('sideWeapon').textContent=weapons[currentWeapon].name;$('shopMoney').textContent=money;$('bestWave').textContent=best;$('kills').textContent=kills}
+function copyAppearance(from='') {const suffix=from;player.skin=$(('skin'+suffix)).value;player.hair=$(('hair'+suffix)).value;player.outfit=$(('outfit'+suffix)).value;}
+function fillShop(){
+ $('weaponShop').innerHTML='';
+ weapons.forEach((w,i)=>{const div=document.createElement('div');div.className='weapon';const isOwned=owned.has(i);
+ div.innerHTML=`<strong>${w.name}</strong><small>${w.desc}</small><div class="row"><span style="font-weight:900;color:#b8f36b">${isOwned?'OWNED':w.cost+' cr'}</span><button ${isOwned?'':'data-buy="'+i+'"'} ${isOwned?'disabled':''}>${isOwned?'Owned':'Buy'}</button></div>`;
+ $('weaponShop').appendChild(div)});
+ $('weaponShop').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(+b.dataset.buy));
+ $('shopMoney').textContent=money;$('nextWave').textContent=wave+1;
+}
+function buy(i){const w=weapons[i];if(owned.has(i))return;if(money<w.cost){notify('Not enough credits yet');return}money-=w.cost;owned.add(i);currentWeapon=i;notify(w.name+' unlocked!');fillShop();updateHud()}
+function openShop(cleared){active=false;between=true;$('shopTitle').textContent=cleared?'WAVE CLEARED!':'SAFE ZONE';$('shopDesc').textContent=cleared?`Great work! Wave ${wave} complete. You earned ${wave*35+45} credits.`:'Take a moment to prepare before the next wave.';fillShop();$('skin2').value=player.skin;$('hair2').value=player.hair;$('outfit2').value=player.outfit;showPanel('shopPanel');updateHud()}
+function startWave(){copyAppearance('2');between=false;active=true;wave++;spawnLeft=5+wave*3;spawnTimer=400;enemies=[];shots=[];enemyShots=[];player.hp=Math.min(player.max,player.hp+12);hideOverlay();updateHud();notify('Wave '+wave+' — here they come!')}
+function reset(){wave=0;money=120;kills=0;owned=new Set([0]);currentWeapon=0;player.hp=100;player.x=W/2;player.y=H/2;enemies=[];shots=[];enemyShots=[];particles=[];copyAppearance();updateHud();openShop(false);$('shopTitle').textContent='READY UP';$('shopDesc').textContent='Choose your gear, then start your first wave.'}
+function gameOver(){active=false;best=Math.max(best,wave);updateHud();$('gameOverText').textContent=`You reached wave ${wave} and cleared ${kills} enemies. Your best is wave ${best}.`;showPanel('gameOverPanel')}
+function spawnEnemy(type){
+ const side=Math.floor(Math.random()*4);let x=side===0?0:side===1?W:Math.random()*W,y=side===2?0:side===3?H:Math.random()*H;
+ const scale=1+wave*.07;
+ const defs={
+  walker:{hp:42*scale,speed:.72+wave*.012,r:14,damage:9,color:'#9cbd77',kind:'walker'},
+  sprinter:{hp:27*scale,speed:1.75+wave*.018,r:11,damage:7,color:'#f4c45c',kind:'sprinter'},
+  blob:{hp:115*scale,speed:.48+wave*.008,r:23,damage:16,color:'#b18be0',kind:'blob'},
+  spitter:{hp:48*scale,speed:.65,r:15,damage:7,color:'#e58c69',kind:'spitter',range:245,cool:0},
+  splitter:{hp:54*scale,speed:.82,r:15,damage:8,color:'#74c9d5',kind:'splitter'},
+  brute:{hp:180*scale,speed:.55+wave*.006,r:19,damage:19,color:'#db687c',kind:'brute'}
+ };
+ let choices=['walker','walker','sprinter'];if(wave>=2)choices.push('blob','spitter');if(wave>=3)choices.push('splitter');if(wave>=4)choices.push('brute');
+ type=type||choices[Math.floor(Math.random()*choices.length)];const d=defs[type];enemies.push({x,y,...d,maxHp:d.hp,slow:0});
+}
+function shoot(){const w=weapons[currentWeapon],now=performance.now();if(now-lastShot<w.rate)return;lastShot=now;
+ const base=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+ for(let i=0;i<(w.count||1);i++){const angle=base+(i-( (w.count||1)-1)/2)*(w.spread||0);shots.push({x:player.x+Math.cos(angle)*18,y:player.y+Math.sin(angle)*18,vx:Math.cos(angle)*w.speed,vy:Math.sin(angle)*w.speed,damage:w.damage,color:w.color,life:95,pierce:w.pierce||0,splash:w.splash||0,slow:w.slow||false,hit:[]})}
+}
+function burst(x,y,color,n=8){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=Math.random()*2.5+0.5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25,color})}}
+function damageEnemy(e,d){e.hp-=d;if(e.hp<=0){kills++;burst(e.x,e.y,e.color,12);if(e.kind==='splitter'){for(let i=0;i<2;i++)enemies.push({x:e.x+(Math.random()-.5)*22,y:e.y+(Math.random()-.5)*22,hp:17,speed:1.15,r:8,damage:4,color:'#a3eaf0',kind:'mini',maxHp:17,slow:0})}return true}return false}
+function update(dt){
+ if(!active)return;
+ const step=dt/16.67;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(dx,dy)||1;
+ player.x=Math.max(18,Math.min(W-18,player.x+dx/len*player.speed*step));player.y=Math.max(18,Math.min(H-18,player.y+dy/len*player.speed*step));
+ if(mouse.down||keys.space)shoot();
+ if(spawnLeft>0){spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnLeft--;spawnTimer=Math.max(260,850-wave*24)}}
+ for(const e of enemies){
+  if(e.slow>0)e.slow-=dt;
+  const a=Math.atan2(player.y-e.y,player.x-e.x),dist=Math.hypot(player.x-e.x,player.y-e.y),sp=e.speed*(e.slow>0?.48:1);
+  if(e.kind==='spitter'){
+   if(dist>e.range+35){e.x+=Math.cos(a)*sp*step;e.y+=Math.sin(a)*sp*step}
+   else if(dist<e.range-35){e.x-=Math.cos(a)*sp*.7*step;e.y-=Math.sin(a)*sp*.7*step}
+   e.cool-=dt;if(e.cool<=0&&dist<420){enemyShots.push({x:e.x,y:e.y,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,life:130});e.cool=1500+Math.random()*500}
+  }else{e.x+=Math.cos(a)*sp*step;e.y+=Math.sin(a)*sp*step}
+  if(dist<e.r+player.r){player.hp-=e.damage*dt/1000;if(player.hp<=0){player.hp=0;gameOver();return}}
+ }
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=s.vx*step;s.y+=s.vy*step;s.life-=step;let remove=s.life<=0||s.x<0||s.x>W||s.y<0||s.y>H;
+  for(let j=enemies.length-1;j>=0&&!remove;j--){const e=enemies[j];if(s.hit.includes(e))continue;if(Math.hypot(s.x-e.x,s.y-e.y)<e.r+5){if(s.slow)e.slow=1800;const dead=damageEnemy(e,s.damage);if(dead)enemies.splice(j,1);s.hit.push(e);if(s.splash){for(let k=enemies.length-1;k>=0;k--){const other=enemies[k];if(Math.hypot(s.x-other.x,s.y-other.y)<s.splash&&other!==e){if(damageEnemy(other,s.damage*.55))enemies.splice(k,1)}}burst(s.x,s.y,s.color,20);remove=true;break}if(s.pierce>0)s.pierce--;else remove=true;break}}
+  if(remove)shots.splice(i,1)
+ }
+ for(let i=enemyShots.length-1;i>=0;i--){const s=enemyShots[i];s.x+=s.vx*step;s.y+=s.vy*step;s.life-=step;if(Math.hypot(s.x-player.x,s.y-player.y)<player.r+7){player.hp-=8;enemyShots.splice(i,1);if(player.hp<=0){player.hp=0;gameOver();return}}else if(s.life<=0)enemyShots.splice(i,1)}
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*step;p.y+=p.vy*step;p.life-=step;if(p.life<=0)particles.splice(i,1)}
+ if(spawnLeft===0&&enemies.length===0){const reward=wave*35+45;money+=reward;best=Math.max(best,wave);updateHud();openShop(true)}
+ updateHud();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#122229';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#29414a';ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // scattered lights
+ for(let i=0;i<12;i++){let x=(i*173+65)%W,y=(i*239+45)%H;ctx.fillStyle='#d5e9d0';ctx.globalAlpha=.07;ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/25);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ for(const s of shots){ctx.fillStyle=s.color;ctx.shadowColor=s.color;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const s of enemyShots){ctx.fillStyle='#ff9975';ctx.shadowColor='#ff9975';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(s.x,s.y,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const e of enemies){ctx.fillStyle=e.color;ctx.beginPath();ctx.ellipse(e.x,e.y,e.r*(e.kind==='blob'?1.25:1),e.r*(e.kind==='blob'?.8:1),0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17232a';ctx.beginPath();ctx.arc(e.x-e.r*.3,e.y-3,2.4,0,7);ctx.arc(e.x+e.r*.3,e.y-3,2.4,0,7);ctx.fill();
+  ctx.fillStyle='#10191d';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2,4);ctx.fillStyle='#b8f36b';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2*Math.max(0,e.hp/e.maxHp),4)}
+ // survivor
+ const angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);ctx.save();ctx.translate(player.x,player.y);ctx.rotate(angle);
+ ctx.fillStyle=player.outfit;ctx.beginPath();ctx.roundRect(-12,-11,25,23,7);ctx.fill();ctx.fillStyle=player.skin;ctx.beginPath();ctx.arc(4,0,10,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#18252b';ctx.beginPath();ctx.arc(7,-3,1.5,0,7);ctx.arc(7,3,1.5,0,7);ctx.fill();
+ ctx.fillStyle='#27313b';if(player.hair!=='bald'){if(player.hair==='long'){ctx.beginPath();ctx.ellipse(0,0,11,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=player.skin;ctx.beginPath();ctx.arc(5,0,8,0,Math.PI*2);ctx.fill()}else if(player.hair==='mohawk'){ctx.fillRect(-2,-11,7,6)}else if(player.hair==='spiky'){ctx.beginPath();ctx.moveTo(-2,-8);ctx.lineTo(-8,-16);ctx.lineTo(3,-10);ctx.lineTo(8,-16);ctx.lineTo(9,-6);ctx.fill()}else{ctx.beginPath();ctx.arc(1,-5,9,Math.PI,Math.PI*2);ctx.fill()}}
+ ctx.fillStyle=weapons[currentWeapon].color;ctx.fillRect(10,-3,15,6);ctx.restore();
+ // vignette
+ const g=ctx.createRadialGradient(W/2,H/2,150,W/2,H/2,600);g.addColorStop(0,'#0000');g.addColorStop(1,'#02090c99');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function loop(t){const dt=Math.min(40,t-(lastTime||t));lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height});
+canvas.addEventListener('mousedown',()=>mouse.down=true);window.addEventListener('mouseup',()=>mouse.down=false);
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='escape'&&active)openShop(false)});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('startBtn').onclick=()=>{copyAppearance();$('skin2').value=player.skin;$('hair2').value=player.hair;$('outfit2').value=player.outfit;openShop(false);$('shopTitle').textContent='READY UP';$('shopDesc').textContent='Your first wave is waiting. Pick your gear, then jump in.'};
+$('howBtn').onclick=()=>showPanel('howPanel');$('backBtn').onclick=()=>showPanel('startPanel');
+$('continueBtn').onclick=()=>startWave();$('restartBtn').onclick=()=>reset();$('gameOverRestart').onclick=()=>reset();
+['skin','hair','outfit'].forEach(id=>$(id+'2').innerHTML=$(id).innerHTML);
+$('skin2').onchange=()=>{player.skin=$('skin2').value};$('hair2').onchange=()=>{player.hair=$('hair2').value};$('outfit2').onchange=()=>{player.outfit=$('outfit2').value};
+updateHud();showPanel('startPanel');requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
