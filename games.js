@@ -9,6 +9,6 @@ window.PLAYZONE_GAMES = [
   {id:"Busting_Bram", title:"Busting Bram", category:"ARCADE", description:"Don't get caught busting", emoji:"🛌", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Busting_Bram.html"},
   {id:"Jasper_Sushi_Factory", title:"Sushi Factory", category:"ARCADE", description:"Making Sushi with Jappie", emoji:"🍣", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Jasper_Sushi_Factory.html"},
   {id:"Maxim’s Hill Climb (1) (2)", title:"Hill Climb", category:"ARCADE", description:"Climb hills like Giel", emoji:"🚗", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Maxim’s Hill Climb (1) (2).html"},
-  {id:"Stickfront (1)", title:"Stick Front", category:"ARCADE", description:"Stick War", emoji:"🚗", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Stickfront (1).html"},
-  {id:"last_light_zombie_survival", title:"Zombie Survival", category:"ARCADE", description:"Fight of zombies", emoji:"🚗", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/last_light_zombie_survival.html"}
+  {id:"Stickfront (1)", title:"Stick Front", category:"ARCADE", description:"Stick War", emoji:"⚔️", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Stickfront (1).html"},
+  {id:"last_light_zombie_survival", title:"Zombie Survival", category:"ARCADE", description:"Fight of zombies", emoji:"🧟", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/last_light_zombie_survival.html"}
 ];
