@@ -1,0 +1,6 @@
+// Add or edit games here. Each game needs a unique id, title, description and HTML file path.
+window.PLAYZONE_GAMES = [
+  {id:"tap-rush", title:"Tap Rush", category:"ARCADE", description:"Test your reflexes: tap the glowing button as many times as you can before the timer runs out.", emoji:"⚡", color:"linear-gradient(135deg,#4b2d91,#a14fe0)", file:"games/tap-rush.html"},
+  {id:"number-quest", title:"Number Quest", category:"PUZZLE", description:"Can you find the secret number? Make a guess and use the hints to get closer.", emoji:"🔢", color:"linear-gradient(135deg,#145d73,#2db7b0)", file:"games/number-quest.html"},
+  {id:"memory-match", title:"Memory Match", category:"CASUAL", description:"Flip the cards and find all matching pairs. A simple brain-training challenge.", emoji:"🧠", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/memory-match.html"}
+];

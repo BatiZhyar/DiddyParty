@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>PlayZone — Browser Games</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PlayZone home"><span class="brand-mark">P</span><span>Play<span class="brand-accent">Zone</span></span></a>
+    <label class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="search" type="search" placeholder="Search games..." autocomplete="off" aria-label="Search games">
+      <kbd>/</kbd>
+    </label>
+    <a class="submit-link" href="#all-games">Browse games <span>↗</span></a>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> YOUR NEXT GAME IS HERE</p>
+        <h1>Press play.<br><span>Find your fun.</span></h1>
+        <p class="hero-sub">Quick browser games, no downloads. Pick a game and jump right in.</p>
+        <a class="primary-btn" href="#all-games">Explore games <span>→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="float-card card-a">✦</div><div class="float-card card-b">▲</div>
+        <div class="hero-controller">🎮</div>
+        <div class="float-card card-c">●</div>
+      </div>
+    </section>
+
+    <section class="section recent-section" id="recent-section" hidden>
+      <div class="section-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Recently played</h2></div></div>
+      <div class="game-grid" id="recent-grid"></div>
+    </section>
+
+    <section class="section" id="all-games">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE GAME LIBRARY</p><h2>Explore games</h2></div>
+        <span class="result-count" id="result-count"></span>
+      </div>
+      <div class="game-grid" id="game-grid"></div>
+      <p class="empty-state" id="empty-state" hidden>No games found. Try another search.</p>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">P</span><span>Play<span class="brand-accent">Zone</span></span></a><p>A little break, one click away.</p></footer>
+
+  <div class="modal-backdrop" id="game-modal" hidden>
+    <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-top">
+        <div><p class="eyebrow">NOW PLAYING</p><h2 id="modal-title">Game title</h2></div>
+        <div class="modal-actions">
+          <button class="icon-btn" id="fullscreen-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+          <button class="icon-btn close-btn" id="close-btn" title="Close game" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="game-frame-wrap" id="frame-wrap"><iframe id="game-frame" title="Game" allow="fullscreen; gamepad" allowfullscreen></iframe></div>
+      <p class="modal-description" id="modal-description"></p>
+    </section>
+  </div>
+
+  <script src="games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
