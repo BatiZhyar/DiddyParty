@@ -6,7 +6,7 @@ window.PLAYZONE_GAMES = [
   {id:"Dog Jumper", title:"Dog Jumper", category:"HONDPANNEKOEK", description:"The Giel Experience", emoji:"🐶", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Dog Jumper.html"},
   {id:"preview", title:"Fucking Burd", category:"ARCADE", description:"Flappybird", emoji:"🐦", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/preview.html"},
   {id:"maxim_belly_edition", title:"FoodEater", category:"ARCADE", description:"The Maxim Experience", emoji:"🍔", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/maxim_belly_edition.html"},
-  {id:"Busting_Bram", title:"Busting Bram", category:"ARCADE", description:"The Maxim Experience", emoji:"🛌", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Busting_Bram.html"},
-  {id:"Jasper_Sushi_Factory", title:"Sushi Factory", category:"ARCADE", description:"The Maxim Experience", emoji:"🍣", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Jasper_Sushi_Factory.html"},
-  {id:"Maxim’s Hill Climb (1) (2)", title:"Hill Climb", category:"ARCADE", description:"The Maxim Experience", emoji:"🚗", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Maxim’s Hill Climb (1) (2).html"}
+  {id:"Busting_Bram", title:"Busting Bram", category:"ARCADE", description:"Don't get caught busting", emoji:"🛌", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Busting_Bram.html"},
+  {id:"Jasper_Sushi_Factory", title:"Sushi Factory", category:"ARCADE", description:"Making Sushi with Jappie", emoji:"🍣", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Jasper_Sushi_Factory.html"},
+  {id:"Maxim’s Hill Climb (1) (2)", title:"Hill Climb", category:"ARCADE", description:"Climb hills like Giel", emoji:"🚗", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Maxim’s Hill Climb (1) (2).html"}
 ];
