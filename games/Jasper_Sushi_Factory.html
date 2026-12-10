@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jasper's Sushi Factory</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#222;background:#f2eee6}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:12px}
+#game{width:min(720px,100%);display:flex;flex-direction:column;gap:8px}
+.panel{background:white;border:1px solid #ddd;border-radius:11px;padding:9px}
+button{border:1px solid #ccc;border-radius:9px;padding:7px;background:white;color:#222;font-weight:650;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:#d99a37;color:#211609;border:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{font-size:21px;font-weight:900}
+.chefrow{display:flex;align-items:center;gap:12px;min-height:126px}
+.chef{width:120px;height:120px;flex-shrink:0}
+.muted{color:#777}
+.belt{background:repeating-linear-gradient(90deg,#555 0 20px,#888 21px 25px);border:3px solid #444;border-radius:9px;overflow:hidden;height:58px;display:flex;align-items:center;justify-content:space-around}
+.inggrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+.ing.sel{background:#fff0cc;border-color:#d99a37}
+.ingicon{font-size:23px}
+#progress{height:100%;width:100%;background:#d99a37;transition:width .1s}
+.progressbg{height:6px;border-radius:8px;overflow:hidden;background:#ddd;margin-top:8px}
+#feedback{text-align:center;font-size:14px;font-weight:bold;min-height:19px}
+#start{width:100%;font-size:16px;padding:10px}
+@media(max-width:480px){
+ body{align-items:flex-start;padding:7px}
+ #game{gap:6px}
+ .panel{padding:7px}
+ .chef{width:100px;height:108px}
+ .inggrid button{padding:5px 1px}
+ .ingicon{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+ <div class="stats">
+  <div class="panel"><div class="muted" style="font-size:12px">SCORE</div><div class="stat" id="score">0</div></div>
+  <div class="panel"><div class="muted" style="font-size:12px">LEVENS</div><div class="stat" id="lives">❤️❤️❤️</div></div>
+  <div class="panel"><div class="muted" style="font-size:12px">LEVEL</div><div class="stat" id="level">1</div></div>
+ </div>
+ <div class="panel chefrow">
+  <svg class="chef" viewBox="0 0 160 145" role="img" aria-label="Jasper met gele huid, smalle ogen en Vietnamese non la hoed">
+   <ellipse cx="80" cy="139" rx="38" ry="4" fill="#777" opacity=".3"/>
+   <path d="M60 80 L48 132 L72 132 L79 91 L87 132 L110 132 L99 80Z" fill="#17191b"/>
+   <path d="M55 54 L48 88 L38 115 L49 120 L68 81 M105 54 L113 88 L123 115 L112 120 L94 81" fill="#17191b" stroke="#333"/>
+   <path d="M54 52 L62 46 L98 46 L106 52 L100 105 L60 105Z" fill="#15171b"/>
+   <path d="M63 47 L80 65 L97 47 L89 43 L71 43Z" fill="#f3f1e9"/>
+   <path d="M76 58 L84 58 L89 94 L80 103 L71 94Z" fill="#a10e20"/>
+   <path d="M72 44 L72 35 L88 35 L88 44Z" fill="#edc33e"/>
+   <ellipse cx="80" cy="25" rx="21" ry="24" fill="#f1ca36"/>
+   <path d="M59 27 Q56 6 80 4 Q103 6 101 27 L95 17 Q80 22 65 17Z" fill="#171717"/>
+   <path d="M66 26 Q72 22 77 26 M84 26 Q90 22 95 26" stroke="#322714" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+   <path d="M67 28 Q72 30 77 28 M84 28 Q90 30 95 28" stroke="#322714" stroke-width="1.5" fill="none"/>
+   <path d="M80 29 L77 36 L82 37" stroke="#b48b25" stroke-width="1.5" fill="none"/>
+   <path d="M73 41 Q80 44 87 41" stroke="#8e6420" stroke-width="1.5" fill="none"/>
+   <path d="M42 20 Q80 -9 118 20 L125 26 Q80 34 35 26Z" fill="#e9d8a8" stroke="#a78b54" stroke-width="1.5"/>
+   <path d="M43 23 Q80 28 117 23 M53 16 L107 16 M63 9 L97 9 M80 0 L80 27" stroke="#b59b68" stroke-width=".8" fill="none"/>
+   <path d="M38 27 Q80 37 122 27" stroke="#ad8c52" stroke-width="2" fill="none"/>
+   <text x="80" y="144" text-anchor="middle" font-size="7" fill="#333">JASPER</text>
+  </svg>
+  <div style="min-width:0">
+   <div style="font-weight:900;font-size:19px">JASPER</div>
+   <div class="muted" style="font-size:12px">Sushi chef • Non la edition</div>
+   <div id="status" style="font-size:14px;margin-top:8px">Jasper staat klaar voor zijn eerste bestelling.</div>
+  </div>
+ </div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between"><b style="font-size:14px">📋 Bestelling</b><span id="timer" class="muted" style="font-size:12px">00:00</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+   <div><div id="ordername" style="font-weight:bold">Zalm sushi</div><div id="orderemoji" style="font-size:24px">🍚 🐟 🟩</div></div>
+   <div class="muted" style="font-size:12px;text-align:right">Maak de juiste<br>ingrediëntencombinatie</div>
+  </div>
+  <div class="progressbg"><div id="progress"></div></div>
+ </div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><b>🍣 Lopende band</b><span>Productie</span></div>
+  <div id="belt" class="belt"><span style="font-size:24px">🍣</span><span style="font-size:24px">🍙</span><span style="font-size:24px">🍱</span><span style="font-size:24px">🍣</span><span style="font-size:24px">🍙</span></div>
+ </div>
+ <div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🥢 Ingrediënten</b><span id="count" class="muted" style="font-size:12px">0 / 3</span></div>
+  <div class="inggrid">
+   <button class="ing" data-i="rice"><div class="ingicon">🍚</div><div style="font-size:11px">Rijst</div></button>
+   <button class="ing" data-i="salmon"><div class="ingicon">🐟</div><div style="font-size:11px">Zalm</div></button>
+   <button class="ing" data-i="avocado"><div class="ingicon">🥑</div><div style="font-size:11px">Avocado</div></button>
+   <button class="ing" data-i="cucumber"><div class="ingicon">🥒</div><div style="font-size:11px">Komkommer</div></button>
+   <button class="ing" data-i="tuna"><div class="ingicon">🍣</div><div style="font-size:11px">Tonijn</div></button>
+   <button class="ing" data-i="nori"><div class="ingicon">🟩</div><div style="font-size:11px">Nori</div></button>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+   <div id="selected" class="muted" style="font-size:12px;flex:1">Nog niets gekozen</div>
+   <button id="clear" style="font-size:12px">Wissen</button>
+  </div>
+  <button id="serve" class="primary" style="width:100%;margin-top:8px" disabled>🍣 BESTELLING SERVEREN</button>
+ </div>
+ <div id="feedback">Start de game!</div>
+ <button id="start" class="primary">▶ START GAME</button>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('game');
+const $=id=>document.getElementById(id);
+const recipes=[
+ ['Zalm sushi',['rice','salmon','nori'],'🍚 🐟 🟩'],
+ ['Avocado maki',['rice','avocado','nori'],'🍚 🥑 🟩'],
+ ['Tonijn sushi',['rice','tuna','nori'],'🍚 🍣 🟩'],
+ ['Groente sushi',['rice','cucumber','avocado'],'🍚 🥒 🥑'],
+ ['Zalm avocado roll',['rice','salmon','avocado'],'🍚 🐟 🥑'],
+ ['Komkommer maki',['rice','cucumber','nori'],'🍚 🥒 🟩']
+];
+const names={rice:'Rijst',salmon:'Zalm',avocado:'Avocado',cucumber:'Komkommer',tuna:'Tonijn',nori:'Nori'};
+let score=0,lives=3,level=1,selected=[],recipe=null,running=false,deadline=0,duration=12000,gameStart=0,tick=null,elapsed=0;
+function update(){
+ $('score').textContent=score;
+ $('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+ $('level').textContent=level;
+ $('count').textContent=selected.length+' / 3';
+ $('selected').textContent=selected.length?selected.map(x=>names[x]).join(' + '):'Nog niets gekozen';
+ document.querySelectorAll('.ing').forEach(b=>b.classList.toggle('sel',selected.includes(b.dataset.i)));
+ $('serve').disabled=!running||selected.length!==3;
+}
+function next(){
+ recipe=recipes[Math.floor(Math.random()*recipes.length)];
+ selected=[];
+ duration=Math.max(5000,12000-(level-1)*500);
+ deadline=Date.now()+duration;
+ $('ordername').textContent=recipe[0];
+ $('orderemoji').textContent=recipe[2];
+ update();
+}
+function end(){
+ running=false;clearInterval(tick);
+ $('status').textContent='Jasper heeft zijn shift afgerond.';
+ $('feedback').textContent='🏆 GAME OVER! Eindscore: '+score;
+ $('start').disabled=false;$('start').textContent='↻ OPNIEUW SPELEN';
+ update();
+}
+function miss(){
+ if(!running)return;
+ lives--;
+ if(lives<=0){update();end();return}
+ $('feedback').textContent='❌ Bestelling mislukt! -1 leven';
+ $('status').textContent='Jasper kijkt teleurgesteld...';
+ next();
+}
+function serve(){
+ if(!running||selected.length!==3)return;
+ if(recipe[1].every(x=>selected.includes(x))){
+  score+=10;level=1+Math.floor(score/50);
+  $('feedback').textContent='✅ Perfect! +10 punten';
+  $('status').textContent='Jasper maakt de volgende bestelling.';
+  next();
+ }else miss();
+ update();
+}
+document.querySelectorAll('.ing').forEach(b=>b.addEventListener('click',()=>{
+ if(!running)return;
+ const x=b.dataset.i;
+ if(selected.includes(x))selected=selected.filter(v=>v!==x);
+ else if(selected.length<3)selected.push(x);
+ update();
+}));
+$('clear').onclick=()=>{selected=[];update()};
+$('serve').onclick=serve;
+$('start').onclick=()=>{
+ if(running)return;
+ score=0;lives=3;level=1;elapsed=0;running=true;gameStart=Date.now();
+ $('start').disabled=true;$('start').textContent='GAME BEZIG...';
+ $('status').textContent='Jasper is begonnen met werken.';
+ $('feedback').textContent='Succes chef!';
+ next();
+ tick=setInterval(()=>{
+  if(!running)return;
+  const now=Date.now();
+  elapsed=Math.floor((now-gameStart)/1000);
+  $('timer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
+  const left=Math.max(0,deadline-now);
+  $('progress').style.width=(left/duration*100)+'%';
+  $('belt').style.backgroundPosition=(-elapsed*22)+'px 0';
+  if(now>=deadline)miss();
+ },100);
+};
+})();
+</script>
+</body>
+</html>

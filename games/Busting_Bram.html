@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Undercover Bounce!</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 20%, #34476a, #111a2c 70%);
+    font-family: system-ui, sans-serif; color: #f7f3e8;
+  }
+  .wrap { width: min(940px, 96vw); text-align: center; padding: 18px 0; }
+  h1 { margin: 0 0 6px; letter-spacing: 1px; }
+  .sub { margin: 0 0 14px; color: #c8d2e6; }
+  .hud { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+  .pill { background:#202d45; border:1px solid #536582; border-radius:14px; padding:8px 16px; min-width:110px; }
+  .pill strong { color:#ffe08a; font-size:1.25rem; }
+  #scene {
+    position:relative; overflow:hidden; width:100%; aspect-ratio: 16 / 9;
+    min-height:300px; border:3px solid #7384a3; border-radius:18px;
+    background:linear-gradient(#263854 0 68%, #755b51 68% 100%);
+    box-shadow:0 18px 50px #0008; user-select:none;
+  }
+  .wallpaper { position:absolute; inset:0 0 32% 0; opacity:.22;
+    background-image: radial-gradient(#a9c5e8 1.5px, transparent 1.5px);
+    background-size:34px 34px; }
+  .window {
+    position:absolute; left:8%; top:9%; width:19%; height:34%;
+    border:8px solid #d5d9df; border-radius:7px;
+    background:linear-gradient(145deg,#8ed5f0 0%,#b7e5ed 48%,#f3d9a0 100%);
+    box-shadow:inset 0 0 0 4px #7189a5, 0 5px 0 #5c6e86, 0 9px 14px #101a2c88;
+    overflow:visible;
+  }
+  .window:before {
+    content:""; position:absolute; z-index:2; left:calc(50% - 3px); top:0;
+    width:6px; height:100%; background:linear-gradient(90deg,#9aa9b9,#eef1f3,#899bad);
+    box-shadow:0 0 2px #31435b;
+  }
+  .window:after {
+    content:""; position:absolute; z-index:2; left:0; top:calc(50% - 3px);
+    width:100%; height:6px; background:linear-gradient(#eef1f3,#9aa9b9);
+    box-shadow:0 0 2px #31435b;
+  }
+  .window .glint {
+    position:absolute; inset:5px 52% 52% 5px; z-index:1;
+    background:linear-gradient(135deg,#ffffff88,#ffffff00);
+    clip-path:polygon(0 0,100% 0,0 100%);
+  }
+  .window-sill {
+    position:absolute; left:7.2%; top:42%; width:20.7%; height:9px;
+    border-radius:3px; background:linear-gradient(#d8e0e8,#8799ad);
+    box-shadow:0 4px 5px #111a2c88;
+  }
+  .dad {
+    position:absolute; left:9.5%; top:12%; width:15%; height:31%;
+    z-index:6; opacity:0; pointer-events:none;
+    transform:translateX(-12px) scale(.94);
+    transition:opacity .9s ease, transform .9s ease;
+  }
+  .dad .head {
+    position:absolute; left:23%; top:0; width:54%; aspect-ratio:1;
+    border-radius:50%; background:#e9bd9c; border:3px solid #76513f;
+  }
+  .dad .hair {
+    position:absolute; left:20%; top:-4%; width:60%; height:32%;
+    border-radius:50% 50% 20% 20%; background:#59483d;
+  }
+  .dad .body {
+    position:absolute; left:10%; bottom:0; width:80%; height:65%;
+    border-radius:38% 38% 0 0; background:#6f8b78; border:3px solid #405b4a;
+  }
+  .dad .eyes {
+    position:absolute; z-index:2; left:36%; top:39%; color:#302923;
+    font-size:clamp(9px,1.3vw,13px); letter-spacing:1px;
+  }
+  .dad.peek { opacity:1; transform:translateX(0) scale(1); }
+  .poster { position:absolute; right:12%; top:10%; width:13%; height:19%;
+    background:#e9c878; border:7px solid #7d5a48; transform:rotate(3deg); }
+  .poster:after { content:"★"; display:grid; place-items:center; height:100%; color:#b55c48; font-size:clamp(20px,4vw,40px); }
+  .door-frame { position:absolute; right:4%; bottom:32%; width:19%; height:60%;
+    background:#182338; border:8px solid #9a765e; border-bottom:0; border-radius:8px 8px 0 0; }
+  .door { position:absolute; inset:0; transform-origin:left center; background:linear-gradient(90deg,#9b6849,#70452f);
+    border:4px solid #c08a60; transition:transform .28s ease; }
+  .door:before { content:""; position:absolute; right:12%; top:50%; width:10px; height:10px; border-radius:50%; background:#f7d27a; }
+  .door-warning { animation:doorKnock .65s ease-in-out infinite; }
+  .window.dad-warning {
+    animation:windowSignal .8s ease-in-out infinite;
+    box-shadow:inset 0 0 0 4px #7189a5, 0 0 18px 5px #9ddfffaa, 0 5px 0 #5c6e86;
+  }
+  @keyframes windowSignal {
+    0%,100% { filter:brightness(1); }
+    50% { filter:brightness(1.75); }
+  }
+  @keyframes doorKnock { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.9); box-shadow:0 0 18px #ffd36f; } }
+  .warning-status { color:#ffd36f !important; animation:warningPulse .35s ease-in-out 3; }
+  @keyframes warningPulse { 50% { transform:translateX(-50%) scale(1.08); } }
+  .mom { position:absolute; right:7%; bottom:33%; width:12%; height:33%; opacity:0;
+    transform:translateX(12px) scale(.96); transition:opacity .75s ease, transform .75s ease; z-index:5; }
+  .mom.visible { opacity:1; transform:translateX(0) scale(1); }
+  .mom .head {
+    position:absolute; top:0; left:23%; width:54%; aspect-ratio:1;
+    border-radius:48% 52% 48% 52%;
+    background:radial-gradient(circle at 35% 30%,#ffe8d5,#f0c7a8 72%);
+    border:3px solid #8e6a56; box-shadow:inset -4px -4px 0 #c88f7255,0 2px 4px #1118;
+  }
+  .mom .hair {
+    position:absolute; z-index:2; top:-7%; left:13%; width:74%; height:46%;
+    border-radius:55% 55% 35% 35%; background:linear-gradient(135deg,#ffe28a,#d9a947);
+    box-shadow:inset 0 4px 0 #fff1a966;
+  }
+  .mom .eyes { position:absolute; z-index:3; top:43%; left:36%; color:#47342c; font-size:12px; letter-spacing:2px; }
+  .mom .body { box-shadow:inset 0 5px 0 #ffffff22; }
+  .mom .body { position:absolute; bottom:0; left:8%; width:84%; height:65%; border-radius:35% 35% 0 0; background:#8b9fc5; border:3px solid #465b7b; }
+  .mom .eyes { position:absolute; z-index:2; top:42%; left:37%; color:#3b2b2b; font-size:12px; }
+  .bed { position:absolute; left:24%; bottom:14%; width:53%; height:31%; z-index:3; }
+  .headboard { position:absolute; left:0; bottom:12%; width:17%; height:86%; background:#80583f; border:6px solid #b17a54; border-radius:12px 12px 0 0; }
+  .mattress { position:absolute; left:11%; bottom:0; width:89%; height:54%; background:#e8e4d8; border:5px solid #9c9b9a; border-radius:18px 18px 7px 7px; }
+  .pillow { position:absolute; left:20%; bottom:42%; width:25%; height:34%; border-radius:18px; background:#f7f0dc; transform:rotate(-5deg); z-index:2; }
+  .blanket { position:absolute; left:34%; bottom:17%; width:65%; height:62%; border-radius:45% 35% 12% 12%;
+    background:linear-gradient(145deg,#6489bd,#3f5e91); border:5px solid #a8c0df; z-index:4;
+    transform-origin:50% 100%; }
+  .blanket:after { content:""; position:absolute; left:8%; right:8%; top:17%; height:5px; border-radius:9px; background:#a8c0df66; }
+  /* Resting pose: the kid lies low with their head settled on the pillow. */
+  .kid { position:absolute; left:34%; bottom:49%; width:28%; height:34%; z-index:5; transition:transform .12s; }
+  .kid .face {
+    position:absolute; left:7%; top:15%; width:48%; aspect-ratio:1;
+    border-radius:47% 53% 49% 51%;
+    background:radial-gradient(circle at 34% 27%,#fff0df 0%,#f6d2b5 48%,#e8b895 100%);
+    border:3px solid #936c55; transform:rotate(-7deg);
+    box-shadow:inset -5px -5px 0 #c98e7050, inset 3px 3px 0 #fff8, 0 3px 5px #35251d55;
+  }
+  .kid .face:before {
+    content:""; position:absolute; left:19%; top:48%; width:9%; height:12%;
+    border-radius:50%; background:#49352f; box-shadow:24px 1px 0 #49352f;
+  }
+  .kid .hair {
+    position:absolute; left:5%; top:8%; width:53%; height:34%;
+    border-radius:55% 48% 28% 22%; 
+    background:linear-gradient(145deg,#ffe17b,#e9bd4e);
+    transform:rotate(-8deg); z-index:2;
+  }
+  .kid .face:after {
+    content:""; position:absolute; left:39%; bottom:22%; width:15%; height:7%;
+    border-bottom:2px solid #a9655e; border-radius:0 0 50% 50%;
+    box-shadow:-13px -7px 0 -4px #e99e91aa, 13px -7px 0 -4px #e99e91aa;
+  }
+  .kid .body { position:absolute; left:43%; bottom:4%; width:48%; height:54%; border-radius:22px 22px 8px 8px; background:#e58b68; border:3px solid #9c5748; transform:rotate(8deg); opacity:0; }
+  .kid .eyes { display:none; }
+  /* The hands stay hidden; soft raised shapes beneath the duvet suggest movement. */
+  .blanket:before {
+    content:""; position:absolute; left:27%; top:28%; width:43%; height:35%;
+    border-radius:50% 48% 42% 45%;
+    background:linear-gradient(145deg,#7899c8,#4e6f9f);
+    box-shadow:inset 4px 5px 8px #a9c5e455, 2px 5px 8px #243d6755;
+    opacity:.8; transform:rotate(-7deg);
+  }
+  .scene-click .blanket:before {
+    animation:underCoverBumps .22s ease-in-out infinite alternate;
+  }
+  @keyframes underCoverBumps {
+    from { transform:translateY(1px) rotate(-7deg) scale(.96, .92); }
+    to { transform:translateY(-5px) rotate(5deg) scale(1.08, 1.12); }
+  }
+  .action { position:absolute; inset:0; z-index:8; cursor:pointer; background:transparent; border:0; color:transparent; }
+  #status { position:absolute; left:50%; top:8%; transform:translateX(-50%); z-index:10;
+    background:#172238dd; border:1px solid #7184a5; border-radius:12px; padding:8px 14px;
+    font-weight:800; letter-spacing:.5px; white-space:nowrap; }
+  #startOverlay { position:absolute; inset:0; display:grid; place-items:center; z-index:20; background:#101a2acc; }
+  .panel { max-width:440px; margin:16px; padding:22px; border-radius:18px; background:#202e48; border:2px solid #8194b7; box-shadow:0 12px 35px #0008; }
+  .panel p { line-height:1.5; color:#d5deed; }
+  button.start { border:0; border-radius:12px; padding:12px 22px; background:#ffd36f; color:#382b18; font-weight:900; font-size:1rem; cursor:pointer; }
+  button.start:hover { background:#ffe29d; }
+  .hint { margin:12px 0 0; color:#b8c5da; font-size:.9rem; }
+  .hidden { display:none !important; }
+  .caught { filter:saturate(.6); }
+  @keyframes bounce { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(25px) rotate(2deg); } }
+  @keyframes blanketBounce { 0%,100% { transform:translateY(0) scaleY(1); } 50% { transform:translateY(10px) scaleY(.88); } }
+  .bouncing .kid { animation:bounce .32s infinite; }
+  .bouncing .blanket { animation:blanketBounce .32s infinite; }
+  @media(max-width:600px) { #scene { min-height:270px; } .pill { min-width:90px; padding:6px 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Undercover Bounce!</h1>
+  <p class="sub">How long can you keep bouncing before Mom or Dad catches you?</p>
+  <div class="hud">
+    <div class="pill">Score<br><strong id="score">0</strong></div>
+    <div class="pill">Best<br><strong id="best">0</strong></div>
+    <div class="pill">Time<br><strong id="time">0.0</strong></div>
+  </div>
+  <div id="scene">
+    <div class="wallpaper"></div><div class="window"><div class="glint"></div></div><div class="window-sill"></div><div class="poster"></div>
+    <div class="door-frame"><div class="door" id="door"></div></div>
+    <div class="mom" id="mom"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="eyes">• •</div></div>
+    <div class="dad" id="dad"><div class="body"></div><div class="head"></div><div class="hair"></div><div class="eyes">• •</div></div>
+    <div class="bed">
+      <div class="headboard"></div><div class="mattress"></div><div class="pillow"></div>
+      <div class="kid" id="kid"><div class="body"></div><div class="face"></div><div class="hair"></div><div class="eyes">• •</div></div>
+      <div class="blanket" id="blanket"></div>
+    </div>
+    <div id="status">CLICK TO BOUNCE!</div>
+    <button class="action" id="clickArea" aria-label="Click to bounce"></button>
+    <div id="startOverlay">
+      <div class="panel">
+        <h2 id="panelTitle">Ready, sleepyhead?</h2>
+        <p id="panelText">Click as fast as you can to earn points. The timer starts at 0 and counts up. Parents give you a long warning before peeking in. The warning keeps flashing until they appear, and visits happen more often as you survive!</p>
+        <button class="start" id="startBtn">START GAME</button>
+        <p class="hint">Watch for the warning — it gets shorter as your run goes on!</p>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Tip: Click or tap anywhere in the room to bounce. Don't click when either parent is watching!</p>
+</div>
+<script>
+(() => {
+  const scene = document.getElementById('scene');
+  const door = document.getElementById('door');
+  const mom = document.getElementById('mom');
+  const dad = document.getElementById('dad');
+  const status = document.getElementById('status');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const timeEl = document.getElementById('time');
+  const overlay = document.getElementById('startOverlay');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelText = document.getElementById('panelText');
+  const startBtn = document.getElementById('startBtn');
+  const clickArea = document.getElementById('clickArea');
+  let score = 0, best = Number(localStorage.getItem('undercoverBest') || 0);
+  let running = false, watching = false, warning = false, endAt = 0, nextVisit = 0, visitEnds = 0;
+  let elapsedPastLimit = false, currentWatcher = 'mom', nextWatcher = 'mom', gameStartedAt = 0;
+  let raf = 0, lastTick = 0;
+  bestEl.textContent = best;
+
+  function setWatching(on, who = 'mom') {
+    watching = on;
+    currentWatcher = who;
+    warning = false;
+    door.classList.remove('door-warning');
+    document.querySelector('.window').classList.remove('dad-warning');
+    status.classList.remove('warning-status');
+    door.style.transform = on && who === 'mom'
+      ? 'perspective(500px) rotateY(-72deg)'
+      : 'perspective(500px) rotateY(0deg)';
+    mom.style.opacity = on && who === 'mom' ? '1' : '0';
+    dad.classList.toggle('peek', on && who === 'dad');
+    dad.style.opacity = on && who === 'dad' ? '1' : '0';
+    scene.classList.remove('bouncing', 'scene-click');
+    status.textContent = on
+      ? (who === 'dad' ? 'DAD IS PEEKING IN — STAY STILL!' : 'MOM IS WATCHING — STAY STILL!')
+      : 'CLICK TO BOUNCE!';
+    status.style.color = on ? '#ffb1a7' : '#ffe08a';
+  }
+  function finish(caught) {
+    running = false; cancelAnimationFrame(raf);
+    scene.classList.remove('bouncing');
+    clickArea.disabled = true;
+    if (score > best) { best = score; localStorage.setItem('undercoverBest', best); bestEl.textContent = best; }
+    panelTitle.textContent = caught ? 'Busted!' : 'Run ended';
+    panelText.textContent = caught
+      ? `${currentWatcher === 'dad' ? 'Dad' : 'Mom'} caught you bouncing! Final score: ${score}. You lasted ${timeEl.textContent} seconds. Try again!`
+      : `Final score: ${score}.`;
+    startBtn.textContent = 'PLAY AGAIN';
+    overlay.classList.remove('hidden');
+  }
+  function start() {
+    score = 0; scoreEl.textContent = '0'; timeEl.textContent = '0.0';
+    elapsedPastLimit = false;
+    running = true; watching = false; clickArea.disabled = false;
+    overlay.classList.add('hidden'); scene.classList.remove('bouncing');
+    setWatching(false);
+    const now = performance.now();
+    gameStartedAt = now;
+    endAt = now;
+    nextWatcher = Math.random() < 0.55 ? 'mom' : 'dad';
+    nextVisit = now + 11000 + Math.random() * 4000;
+    visitEnds = 0; warning = false; lastTick = now;
+    raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!running) return;
+    const elapsed = (now - gameStartedAt) / 1000;
+    timeEl.textContent = elapsed.toFixed(1);
+
+    // Give a clear visual cue, then let the parent enter about half a second later.
+    if (!watching && !warning && now >= nextVisit - 550) {
+      warning = true;
+      if (nextWatcher === 'dad') {
+        document.querySelector('.window').classList.add('dad-warning');
+        status.textContent = 'TAP… TAP… A SHADOW AT THE WINDOW!';
+      } else {
+        door.classList.add('door-warning');
+        status.textContent = 'FOOTSTEPS IN THE HALL… MOM IS COMING!';
+      }
+      status.classList.add('warning-status');
+      status.style.color = '#ffd36f';
+    }
+    if (!watching && now >= nextVisit) {
+      currentWatcher = nextWatcher;
+      setWatching(true, currentWatcher);
+      visitEnds = now + (currentWatcher === 'dad' ? 1900 + Math.random() * 1300 : 1700 + Math.random() * 1300);
+    } else if (watching && now >= visitEnds) {
+      setWatching(false);
+      const difficulty = Math.min(1, elapsed / 150);
+      const gapMin = 6500 - difficulty * 2500;
+      const gapMax = 9500 - difficulty * 3500;
+      nextWatcher = Math.random() < 0.55 ? 'mom' : 'dad';
+      nextVisit = now + gapMin + Math.random() * Math.max(700, gapMax - gapMin);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  let armRestTimer = 0;
+  function registerClick() {
+    if (!running) return;
+    if (watching) { finish(true); return; }
+    score++; scoreEl.textContent = score;
+    scene.classList.add('bouncing', 'scene-click');
+    clearTimeout(armRestTimer);
+    armRestTimer = setTimeout(() => scene.classList.remove('scene-click', 'bouncing'), 260);
+  }
+  clickArea.addEventListener('click', registerClick);
+  scene.addEventListener('pointerdown', (event) => {
+    if (event.target === clickArea || event.target.closest('#startOverlay')) return;
+    registerClick();
+  });
+  startBtn.addEventListener('click', start);
+})();
+</script>
+</body>
+</html>
