@@ -5,5 +5,7 @@ window.PLAYZONE_GAMES = [
   {id:"memory-match", title:"Memory Match", category:"CASUAL", description:"Flip the cards and find all matching pairs. A simple brain-training challenge.", emoji:"🧠", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/memory-match.html"},
   {id:"Dog Jumper", title:"Dog Jumper", category:"HONDPANNEKOEK", description:"The Giel Experience", emoji:"🐶", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Dog Jumper.html"},
   {id:"preview", title:"Fucking Burd", category:"ARCADE", description:"Flappybird", emoji:"🐦", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/preview.html"},
-  {id:"maxim_belly_edition", title:"FoodEater", category:"ARCADE", description:"The Maxim Experience", emoji:"🍔", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/maxim_belly_edition.html"}
+  {id:"maxim_belly_edition", title:"FoodEater", category:"ARCADE", description:"The Maxim Experience", emoji:"🍔", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/maxim_belly_edition.html"},
+  {id:"Busting_Bram", title:"Busting Bram", category:"ARCADE", description:"The Maxim Experience", emoji:"🛌", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Busting_Bram.html"},
+  {id:"Jasper_Sushi_Factory", title:"Sushi Factory", category:"ARCADE", description:"The Maxim Experience", emoji:"🍣", color:"linear-gradient(135deg,#9a493b,#e78a53)", file:"games/Jasper_Sushi_Factory.html"}
 ];
