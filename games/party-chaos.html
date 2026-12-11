@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Chaos</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#16210f;color:#fff6dc;font-family:"Lucida Console","Courier New",monospace;font-weight:bold}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;display:block}
+.sh{text-shadow:2px 2px 0 #1b120a}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#top{position:absolute;top:16px;left:0;right:0;text-align:center;font-size:20px}
+#right{position:absolute;top:16px;right:16px;text-align:right;font-size:14px;line-height:1.6}
+#right .on{color:#ffe45c}
+#banner{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:28px;color:#ffd93b;opacity:0;transition:opacity .4s;padding:0 12px}
+#act{position:absolute;bottom:26px;left:0;right:0;text-align:center;pointer-events:auto}
+#overlay{position:fixed;inset:0;background:#120c06b8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;overflow:auto}
+h1{font-size:clamp(34px,7vw,72px);margin:0 0 10px;color:#f4c430;text-shadow:4px 4px 0 #6b3d1c}
+h2{font-size:30px;margin:0 0 20px;color:#f4c430;text-shadow:3px 3px 0 #6b3d1c}
+p{margin:5px 0;font-size:15px;line-height:1.5;max-width:640px}
+button{font:inherit;color:inherit;cursor:pointer}
+.big{margin-top:24px;padding:14px 34px;font-size:22px;background:#8a5529;border:4px solid #1b120a;box-shadow:inset -4px -4px 0 #6b3d1c,inset 4px 4px 0 #a96d39}
+.big:hover,.ch:hover{filter:brightness(1.2)}
+.big:focus-visible,.ch:focus-visible{outline:3px solid #fff}
+.big.dim{background:#4a3d30;box-shadow:inset -4px -4px 0 #33291f,inset 4px 4px 0 #5d4e3f}
+.big.sm{padding:8px 16px;font-size:16px}
+.row{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.row .big{margin-top:0}
+.inp{font:inherit;font-size:20px;color:#fff6dc;background:#1b120a;border:4px solid #8a5529;padding:10px 12px;width:240px;text-align:center}
+.inp:focus{outline:3px solid #fff}
+.inp.code{text-transform:uppercase;letter-spacing:6px;width:200px}
+.msg{color:#ff8d7d;font-size:17px}
+.subt{color:#8fffd0;font-size:18px;margin:-4px 0 6px}
+.roomcode{font-size:clamp(44px,9vw,90px);letter-spacing:14px;margin-right:-14px;color:#fff;text-shadow:5px 5px 0 #6b3d1c;user-select:all}
+.plist{margin-top:14px;min-height:90px}.plist p{font-size:18px}
+.ch{width:84px;padding:8px 4px;background:#3a2a1a;border:4px solid #3a2a1a;font-size:12px}
+.ch.on{border-color:#ffe45c}
+.face{width:44px;height:44px;margin:0 auto 6px;position:relative;border:3px solid #1b120a}
+.face i{position:absolute;left:0;right:0;top:0;height:14px}
+.face b{position:absolute;top:20px;width:6px;height:6px;background:#1b120a}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" class="sh"><div id="top"></div><div id="right"></div><div id="banner"></div><div id="act"></div></div>
+<div id="overlay"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ============ CHARACTERS ============
+   Swap names and colors for your friends once their photos are in. */
+const CHARS = [
+  { name: "Bolt",   skin: "#f1c27d", hair: "#3b2414", shirt: "#e8483b", pants: "#2d3a5a" },
+  { name: "Pixel",  skin: "#e0ac69", hair: "#111111", shirt: "#3b8ee8", pants: "#3a3a3a" },
+  { name: "Nugget", skin: "#ffdbac", hair: "#e3b04b", shirt: "#36b86c", pants: "#5a3d2d" },
+  { name: "Turbo",  skin: "#8d5524", hair: "#1b120a", shirt: "#f4c430", pants: "#2d3a5a" },
+  { name: "Glitch", skin: "#c68642", hair: "#7656e8", shirt: "#ff8ad8", pants: "#33291f" },
+  { name: "Socks",  skin: "#ffe0bd", hair: "#b55239", shirt: "#ffffff", pants: "#3b5a2d" },
+];
+const BOSS = { name: "MASHHOUR", skin: "#d9a57c", hair: "#c9c9c4", beard: "#a9a9a4", shirt: "#7d8a96", pants: "#3a3f47" };
+const BOT_NAMES = ["Lagzilla", "Ctrl Alt Pete", "404 Fred", "Null Pointer", "Byte Me", "Cache Money", "Bitty"];
+const EVENTS = [
+  ["MASHHOUR: \"You forgot a semicolon.\" -5 coins", -5],
+  ["MASHHOUR: \"Your code compiles?! Bonus.\" +6 coins", 6],
+  ["MASHHOUR: \"Phones away. That's a fine.\" -3 coins", -3],
+  ["MASHHOUR: \"Turn it off and on again.\" +3 coins", 3],
+];
+
+/* ============ TUNING ============ */
+const MAX_PLAYERS = 8, N = 30, STAR_COST = 20, HOP = .33, VIEW_H = 300;
+const TYPES = Array.from({ length: N }, (_, i) => i === 0 ? "start" : i % 7 === 3 ? "event" : i % 5 === 2 ? "red" : "blue");
+
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const cleanName = s => (s || "").replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, 16) || "Player";
+const pick = a => a[Math.random() * a.length | 0];
+
+/* ============ 3D SCENE ============ */
+const glc = $("gl"), R3 = new THREE.WebGLRenderer({ canvas: glc, antialias: false });
+R3.shadowMap.enabled = true; R3.setClearColor("#7ec8f0");
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog("#7ec8f0", 40, 90);
+const cam = new THREE.PerspectiveCamera(50, 1, .1, 200);
+function resize() { const W = Math.round(VIEW_H * innerWidth / Math.max(1, innerHeight)); R3.setPixelRatio(1); R3.setSize(W, VIEW_H, false); cam.aspect = W / VIEW_H; cam.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+scene.add(new THREE.HemisphereLight("#ffffff", "#406030", .75));
+const sun = new THREE.DirectionalLight("#fff3d0", .8); sun.position.set(14, 26, 10); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26 }); sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+const mats = {}, mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+const mesh = (geo, col, x = 0, y = 0, z = 0, parent = scene) => { const m = new THREE.Mesh(geo, mat(col)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+const box = (w, h, d, col, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), col, x, y, z, p);
+
+/* ============ BOARD: floating island ============ */
+const SP = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, r = 14 + 2.6 * Math.sin(a * 3); return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r); });
+mesh(new THREE.CylinderGeometry(21, 21, 1, 12), "#5fbf4a", 0, -.5, 0);
+mesh(new THREE.CylinderGeometry(21, 6, 9, 12), "#8a5529", 0, -5.5, 0);
+mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), "#3a9ad9", 0, -9, 0);
+const SPACE_COL = { start: "#ffffff", blue: "#3b8ee8", red: "#e8483b", event: "#7656e8" };
+SP.forEach((p, i) => mesh(new THREE.CylinderGeometry(.95, .95, .3, 8), SPACE_COL[TYPES[i]], p.x, .15, p.z));
+for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = Math.random() < .5 ? 5 + Math.random() * 5 : 18 + Math.random() * 2.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (SP.some(p => Math.hypot(p.x - x, p.z - z) < 2.2)) continue;
+  box(.4, 1.2, .4, "#6b3d1c", x, .6, z); mesh(new THREE.ConeGeometry(1 + Math.random() * .5, 2.4, 6), pick(["#2e8b3e", "#3fa34d", "#ff9ec8"]), x, 2.3, z); }
+const starGem = mesh(new THREE.OctahedronGeometry(.7), "#ffe45c", 0, 2, 0);
+
+/* voxel characters: big head, tiny body */
+function guy(c, scale = 1) {
+  const g = new THREE.Group(), legs = [box(.22, .4, .24, c.pants, -.14, .2, 0, g), box(.22, .4, .24, c.pants, .14, .2, 0, g)];
+  box(.6, .5, .38, c.shirt, 0, .65, 0, g); box(.95, .9, .85, c.skin, 0, 1.35, 0, g);
+  box(1, .25, .9, c.hair, 0, 1.86, 0, g); box(1, .55, .2, c.hair, 0, 1.55, -.38, g);
+  box(.14, .14, .05, "#1b120a", -.2, 1.42, .43, g); box(.14, .14, .05, "#1b120a", .2, 1.42, .43, g);
+  if (c.beard) box(.95, .32, .12, c.beard, 0, 1.06, .41, g);
+  box(.3, .07, .05, "#7a2a20", 0, 1.13, c.beard ? .48 : .43, g);
+  g.scale.setScalar(scale); g.userData.legs = legs; scene.add(g); return g;
+}
+function label(text, col = "#fff6dc") {
+  const cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = 128; cv.height = 24;
+  x.font = "bold 14px monospace"; x.textAlign = "center"; x.fillStyle = "#1b120a"; x.fillText(text, 65, 18); x.fillStyle = col; x.fillText(text, 64, 17);
+  const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(3.2, .6, 1); s.position.y = 2.5; return s;
+}
+const boss = guy(BOSS, 2.4); boss.position.set(0, 0, 0); boss.add(label("MASHHOUR", "#ff8d7d"));
+
+/* dice: a cube with pips drawn on canvas */
+const pipTex = n => { const cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = cv.height = 32; x.fillStyle = "#fff6dc"; x.fillRect(0, 0, 32, 32); x.fillStyle = "#1b120a";
+  const P = { 1: [[16, 16]], 2: [[8, 8], [24, 24]], 3: [[8, 8], [16, 16], [24, 24]], 4: [[8, 8], [24, 8], [8, 24], [24, 24]], 5: [[8, 8], [24, 8], [16, 16], [8, 24], [24, 24]], 6: [[8, 7], [24, 7], [8, 16], [24, 16], [8, 25], [24, 25]] };
+  P[n].forEach(([a, b]) => x.fillRect(a - 3, b - 3, 6, 6)); const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; return new THREE.MeshLambertMaterial({ map: t }); };
+const DMATS = [1, 2, 3, 4, 5, 6].map(pipTex), dice = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [DMATS[1], DMATS[5], DMATS[0], DMATS[4], DMATS[2], DMATS[3]]);
+dice.visible = false; scene.add(dice); let diceT = 0, diceN = 1;
+
+/* ============ GAME STATE (the host owns it, everyone renders it) ============ */
+let S = null, me = "host", busy = false, state = "menu";
+const tokens = {}, disp = {};
+const myName = () => localStorage.getItem("pc-name") || "", myChar = () => +(localStorage.getItem("pc-char") || 0) % CHARS.length;
+function newState(name, ch) { return { phase: "lobby", rounds: 10, round: 1, turn: 0, star: 9, log: "", players: [{ id: "host", name, ch, bot: false, coins: 10, stars: 0, pos: 0 }] }; }
+
+function syncTokens() {
+  const ids = new Set(S.players.map(p => p.id));
+  for (const id in tokens) if (!ids.has(id)) { scene.remove(tokens[id]); delete tokens[id]; delete disp[id]; }
+  for (const p of S.players) if (!tokens[p.id]) { tokens[p.id] = guy(CHARS[p.ch]); tokens[p.id].add(label(p.name)); disp[p.id] = { i: p.pos, q: [] }; }
+  for (const p of S.players) if (!disp[p.id].q.length) disp[p.id].i = p.pos;
+}
+function render() {
+  if (!S) return; syncTokens();
+  if (state === "lobby") return lobby();
+  if (S.phase === "end") return endScreen();
+  if (S.phase !== "play") return;
+  $("overlay").style.display = "none"; $("hud").style.display = "block";
+  const cur = S.players[S.turn];
+  $("top").textContent = `ROUND ${S.round}/${S.rounds} - ${cur.name}'s turn`;
+  $("right").innerHTML = S.players.map(p => `<div class="${p === cur ? "on" : ""}">${esc(p.name)}${p.bot ? " (bot)" : ""} ★${p.stars} ●${p.coins}</div>`).join("");
+  $("act").innerHTML = cur.id === me && !busyLocal() ? `<button class="big" id="roll">ROLL (SPACE)</button>` : "";
+  if ($("roll")) $("roll").onclick = roll;
+  starGem.position.set(SP[S.star].x, 1.6, SP[S.star].z);
+}
+const busyLocal = () => Object.values(disp).some(d => d.q.length) || diceT > 0;
+let bannerT = 0;
+function banner(t) { $("banner").textContent = t; $("banner").style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => $("banner").style.opacity = 0, 2600); }
+
+/* everyone handles events the same way */
+function handle(m) {
+  if (m.t === "s") { S = m.S; if (S.log) banner(S.log); render(); }
+  else if (m.t === "mv") {
+    diceN = m.n; diceT = 1; dice.visible = true; dice.material[2] = DMATS[m.n - 1];
+    const d = disp[m.who]; d.i = m.from; for (let k = 1; k <= m.n; k++) d.q.push((m.from + k) % N); d.t = -1.1; render();
+  } else if (m.t === "no") leave(m.msg);
+}
+
+/* ============ HOST LOGIC ============ */
+function emit(m) { handle(m); for (const pl of NET.players) if (pl.conn && pl.conn.open) pl.conn.send(m); }
+const push = () => emit({ t: "s", S });
+function hostStart() {
+  S.phase = "play"; S.round = 1; S.turn = 0; S.star = 9; S.log = "Get to the star! It costs " + STAR_COST + " coins.";
+  S.players.forEach(p => Object.assign(p, { coins: 10, stars: 0, pos: 0 })); state = "play"; push(); hostTick();
+}
+function hostTick() { if (S.phase !== "play" || busy) return; const p = S.players[S.turn]; if (p.bot) setTimeout(() => doRoll(p.id), 900); }
+function doRoll(id) {
+  const p = S.players[S.turn]; if (busy || S.phase !== "play" || !p || p.id !== id) return; busy = true;
+  const n = 1 + Math.random() * 6 | 0, from = p.pos; emit({ t: "mv", who: id, from, n });
+  setTimeout(() => land(p, from, n), 1300 + n * HOP * 1000);
+}
+function land(p, from, n) {
+  let log = `${p.name} rolled ${n}. `;
+  for (let k = 1; k <= n; k++) if ((from + k) % N === S.star) {
+    if (p.coins >= STAR_COST || (p.bot && p.coins >= STAR_COST)) { p.coins -= STAR_COST; p.stars++; log = `${p.name} bought a STAR! `; let s; do s = 1 + Math.random() * (N - 1) | 0; while (s === S.star); S.star = s; }
+    else log += "Not enough coins for the star. ";
+  }
+  p.pos = (from + n) % N; const ty = TYPES[p.pos];
+  if (ty === "blue") { p.coins += 3; log += "+3 coins"; } else if (ty === "red") { p.coins = Math.max(0, p.coins - 3); log += "-3 coins"; }
+  else if (ty === "event") { const [txt, v] = pick(EVENTS); p.coins = Math.max(0, p.coins + v); log = txt; boss.userData.jump = 1; }
+  S.turn++; if (S.turn >= S.players.length) { S.turn = 0; S.round++; }
+  if (S.round > S.rounds) S.phase = "end";
+  S.log = log; busy = false; push(); hostTick();
+}
+function roll() { if (!S || S.phase !== "play" || S.players[S.turn].id !== me) return; if (NET.role === "host") doRoll("host"); else NET.host.send({ t: "roll" }); $("act").innerHTML = ""; }
+addEventListener("keydown", e => { if (e.code === "Space" && $("roll")) { e.preventDefault(); roll(); } });
+function addBot() { if (S.players.length >= MAX_PLAYERS) return; const used = S.players.map(p => p.name); S.players.push({ id: "bot" + Math.random().toString(36).slice(2, 7), name: BOT_NAMES.find(n => !used.includes(n)) || "Bot", ch: Math.random() * CHARS.length | 0, bot: true, coins: 10, stars: 0, pos: 0 }); push(); }
+function dropBot() { const i = S.players.map(p => p.bot).lastIndexOf(true); if (i > 0) { S.players.splice(i, 1); push(); } }
+
+/* ============ NETWORK (PeerJS rooms, like the other PLAYZONE games) ============ */
+const PROTO = 1, ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ", PREFIX = "playzone-partychaos-", NET = { role: null, peer: null, host: null, code: "", players: [] };
+let peerLib = null;
+function loadPeer() {
+  if (window.Peer) return Promise.resolve();
+  const one = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return peerLib || (peerLib = one("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js").catch(() => { peerLib = null; throw 0; }));
+}
+function netReset() { const p = NET.peer; Object.assign(NET, { role: null, peer: null, host: null, code: "", players: [] }); if (p) try { p.destroy(); } catch {} }
+function startSolo() { netReset(); NET.role = "host"; me = "host"; S = newState(cleanName($("nm").value), myChar()); addBot(); addBot(); addBot(); state = "lobby"; render(); }
+async function hostRoom() {
+  netReset(); NET.role = "host"; me = "host"; S = newState(cleanName($("nm").value), myChar()); state = "lobby"; screen(`<h2>OPENING A ROOM...</h2>`);
+  try { await loadPeer(); } catch { return leave("Couldn't reach the internet. Check your connection."); }
+  openRoom(0);
+}
+function openRoom(tries) {
+  NET.code = Array.from({ length: 5 }, () => pick([...ALPHABET])).join("");
+  const peer = NET.peer = new Peer(PREFIX + NET.code); let opened = false;
+  peer.on("open", () => { if (NET.peer === peer) { opened = true; render(); } });
+  peer.on("connection", c => { if (NET.peer === peer) welcome(c); });
+  peer.on("disconnected", () => { if (NET.peer === peer && opened) setTimeout(() => { if (peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1500); });
+  peer.on("error", e => { if (NET.peer !== peer) return; if (!opened && e.type === "unavailable-id" && tries < 4) { peer.destroy(); openRoom(tries + 1); } else if (!opened) leave("Couldn't open a room. Try again in a minute."); });
+}
+function welcome(c) {
+  c.on("open", () => {
+    const md = c.metadata || {}, why = md.v !== PROTO ? "Your game is out of date. Reload the page." : S.phase !== "lobby" ? "That party already started." : S.players.length >= MAX_PLAYERS ? "That room is full." : S.players.some(p => p.id === c.peer) ? "You're already in this room." : "";
+    if (why) { c.send({ t: "no", msg: why }); return setTimeout(() => c.close(), 500); }
+    NET.players.push({ conn: c, id: c.peer });
+    S.players.push({ id: c.peer, name: cleanName(md.name), ch: (+md.ch || 0) % CHARS.length, bot: false, coins: 10, stars: 0, pos: 0 }); push();
+  });
+  c.on("data", m => { if (m && m.t === "roll") doRoll(c.peer); });
+  c.on("close", () => {
+    NET.players = NET.players.filter(p => p.conn !== c); const p = S.players.find(p => p.id === c.peer); if (!p) return;
+    if (S.phase === "lobby") S.players = S.players.filter(q => q !== p); else { p.bot = true; p.name += "*"; S.log = p.name.slice(0, -1) + " left. A bot takes over."; hostTick(); }
+    push();
+  });
+}
+async function joinRoom(code) {
+  code = code.toUpperCase().replace(/[^A-Z]/g, ""); if (code.length !== 5) return menu("A room code is 5 letters.");
+  netReset(); NET.role = "client"; screen(`<h2>JOINING ${esc(code)}...</h2>`);
+  try { await loadPeer(); } catch { return leave("Couldn't reach the internet. Check your connection."); }
+  const peer = NET.peer = new Peer(); let live = false;
+  peer.on("error", e => { if (NET.peer === peer && !live) leave(e.type === "peer-unavailable" ? "No room with that code." : "Couldn't connect. Try again."); });
+  peer.on("open", id => {
+    me = id; NET.code = code; const c = NET.host = peer.connect(PREFIX + code, { reliable: true, metadata: { name: cleanName($("nm") ? $("nm").value : myName()), ch: myChar(), v: PROTO } });
+    c.on("open", () => { live = true; state = "lobby"; });
+    c.on("data", m => { if (NET.peer !== peer) return; if (m.t === "s" && m.S.phase !== "lobby" && state === "lobby") state = "play"; if (m.t === "s" && m.S.phase === "lobby") state = "lobby"; handle(m); });
+    c.on("close", () => { if (NET.peer === peer) leave("The host left the party."); });
+  });
+}
+
+/* ============ SCREENS ============ */
+function screen(html) { $("hud").style.display = "none"; const o = $("overlay"); o.style.display = "flex"; o.innerHTML = html; }
+function face(c) { return `<div class="face" style="background:${c.skin}"><i style="background:${c.hair}"></i><b style="left:10px"></b><b style="right:10px"></b></div>`; }
+function menu(msg = "") {
+  state = "menu"; S = null; for (const id in tokens) { scene.remove(tokens[id]); delete tokens[id]; delete disp[id]; }
+  screen(`<h1>PARTY CHAOS</h1><p class="subt">Mashhour is waiting. Bring coins.</p>${msg ? `<p class="msg">${esc(msg)}</p>` : ""}
+    <div class="row"><input id="nm" class="inp" maxlength="16" placeholder="YOUR NAME" aria-label="Your name" value="${esc(myName())}"></div>
+    <div class="row">${CHARS.map((c, i) => `<button class="ch ${i === myChar() ? "on" : ""}" data-i="${i}">${face(c)}${esc(c.name)}</button>`).join("")}</div>
+    <div class="row"><button class="big" id="go">SOLO VS BOTS</button><button class="big" id="hs">HOST A ROOM</button></div>
+    <form class="row" id="jf"><input id="cd" class="inp code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="big">JOIN</button></form>
+    <div class="row"><button class="big dim sm" id="ht">HOW TO PLAY</button></div>`);
+  $("nm").oninput = () => localStorage.setItem("pc-name", cleanName($("nm").value));
+  document.querySelectorAll(".ch").forEach(b => b.onclick = () => { localStorage.setItem("pc-char", b.dataset.i); document.querySelectorAll(".ch").forEach(x => x.classList.toggle("on", x === b)); });
+  $("go").onclick = startSolo; $("hs").onclick = hostRoom; $("ht").onclick = howTo;
+  $("jf").onsubmit = e => { e.preventDefault(); joinRoom($("cd").value); };
+}
+function howTo() {
+  screen(`<h2>HOW TO PLAY</h2><p>Take turns rolling the dice and hopping around the island.</p><p>Blue spaces give 3 coins. Red spaces take 3. Purple spaces summon Mashhour, and he is unpredictable.</p><p>Pass the glowing star with ${STAR_COST} coins to buy it. Most stars after the last round wins. Coins break ties.</p><p>Host a room and send the code to friends, or play solo against bots.</p><div class="row"><button class="big" id="bk">BACK</button></div>`);
+  $("bk").onclick = () => menu();
+}
+function lobby() {
+  const host = NET.role === "host", solo = host && !NET.peer;
+  screen(`${solo ? "<h2>SOLO PARTY</h2>" : `<h2>ROOM CODE</h2><div class="roomcode">${esc(NET.code || "...")}</div><p>${host ? "Friends open Party Chaos, type this code and press JOIN." : "You're in! Waiting for the host to start."}</p>`}
+    <div class="plist">${S.players.map((p, i) => `<p>${esc(p.name)} - ${esc(CHARS[p.ch].name)}${i === 0 ? " (host)" : ""}${p.bot ? " (bot)" : ""}${p.id === me ? " (you)" : ""}</p>`).join("")}<p>${S.players.length}/${MAX_PLAYERS} players</p></div>
+    ${host ? `<div class="row"><button class="big dim sm" id="ab">+ BOT</button><button class="big dim sm" id="rb">- BOT</button><button class="big dim sm" id="rr">${S.rounds} ROUNDS</button>${solo ? "" : `<button class="big dim sm" id="cp">COPY CODE</button>`}</div>` : ""}
+    <div class="row">${host ? `<button class="big" id="st">START</button>` : ""}<button class="big dim" id="lv">LEAVE</button></div>`);
+  $("lv").onclick = () => leave();
+  if (!host) return;
+  $("ab").onclick = addBot; $("rb").onclick = dropBot; $("st").onclick = () => S.players.length > 1 ? hostStart() : banner("Add a bot or a friend first.");
+  $("rr").onclick = () => { S.rounds = S.rounds >= 20 ? 5 : S.rounds + 5; push(); };
+  if ($("cp")) $("cp").onclick = () => navigator.clipboard && navigator.clipboard.writeText(NET.code).then(() => $("cp").textContent = "COPIED");
+}
+function endScreen() {
+  state = "end"; const rank = [...S.players].sort((a, b) => b.stars - a.stars || b.coins - a.coins), w = rank[0];
+  screen(`<h1>${esc(w.name)} WINS!</h1><p class="subt">Mashhour demands a rematch.</p><div class="plist">${rank.map((p, i) => `<p>${i + 1}. ${esc(p.name)} ★${p.stars} ●${p.coins}</p>`).join("")}</div>
+    <div class="row">${NET.role === "host" ? `<button class="big" id="ag">BACK TO LOBBY</button>` : ""}<button class="big dim" id="lv">LEAVE</button></div>`);
+  if ($("ag")) $("ag").onclick = () => { S.phase = "lobby"; S.players = S.players.filter(p => !p.name.endsWith("*")); state = "lobby"; push(); };
+  $("lv").onclick = () => leave();
+}
+function leave(msg) { netReset(); busy = false; menu(msg); }
+
+/* ============ FRAME LOOP ============ */
+const clock = new THREE.Clock(), camT = new THREE.Vector3();
+function frame() {
+  requestAnimationFrame(frame); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  starGem.rotation.y += dt * 2; boss.rotation.y = Math.sin(t * .5) * .6;
+  const bj = boss.userData.jump || 0; boss.position.y = Math.abs(Math.sin(bj * Math.PI)) * 2; boss.userData.jump = Math.max(0, bj - dt);
+  if (S) {
+    const cur = S.players[S.turn], ids = S.players.map(p => p.id);
+    ids.forEach((id, k) => {
+      const d = disp[id], g = tokens[id]; if (!d || !g) return; let pos, hop = 0;
+      if (d.q.length) { d.t += dt / HOP; if (d.t >= 1) { d.i = d.q.shift(); d.t = 0; if (!d.q.length) render(); } }
+      const from = SP[d.i], to = d.q.length && d.t > 0 ? SP[d.q[0]] : from, f = Math.max(0, d.t || 0); pos = from.clone().lerp(to, f); hop = d.q.length && d.t > 0 ? Math.sin(f * Math.PI) * .9 : 0;
+      const off = (k - (ids.length - 1) / 2) * .35; g.position.set(pos.x + off, hop, pos.z + off);
+      if (to !== from) g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+      g.userData.legs[0].rotation.x = hop ? .7 : Math.sin(t * 3 + k) * .1; g.userData.legs[1].rotation.x = -g.userData.legs[0].rotation.x;
+    });
+    if (diceT > 0) { diceT -= dt; const g = tokens[S.players[S.turn] && S.players[S.turn].id] || tokens[ids[0]];
+      dice.position.set(g.position.x, 3.6, g.position.z); dice.rotation.set(diceT > .35 ? t * 13 : 0, diceT > .35 ? t * 11 : 0, 0); if (diceT <= 0) { dice.visible = false; render(); } }
+    const g = cur && tokens[cur.id]; if (g && state === "play") { camT.lerp(g.position, .06); cam.position.lerp(camT.clone().add(new THREE.Vector3(0, 9, 12)), .06); cam.lookAt(camT); }
+    else orbit(t);
+  } else orbit(t);
+  R3.render(scene, cam);
+}
+function orbit(t) { cam.position.set(Math.cos(t * .1) * 34, 20, Math.sin(t * .1) * 34); cam.lookAt(0, 0, 0); }
+menu(); frame();
+</script>
+</body>
+</html>
