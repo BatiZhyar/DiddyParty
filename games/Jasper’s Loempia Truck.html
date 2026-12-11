@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jasper’s Loempia Truck</title>
+<meta name="claude:search" content="Een food truck simulator waarin je als Jasper loempia’s bakt, dumplings stoomt en Big Latiao en bubble tea serveert aan wachtende klanten. Je klikt op stations om gerechten te maken en levert bestellingen voordat het geduld op is. Avondmarkt-stijl met lantaarnkleuren. Kookspel, tijdmanagement-game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fbf3e2;--ink:#1d1a17;--truck:#0f5c5a;--chili:#d7332b;--lamp:#f5b72f;--card:#fff;--soft:#e8dcc2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16130f;--ink:#f6ecd8;--card:#26211b;--soft:#3a3228}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16130f;--ink:#f6ecd8;--card:#26211b;--soft:#3a3228}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:12px}
+h1{font-size:1.8rem;margin:0;line-height:1.1}
+.hud{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;margin:6px 0 10px}
+.scene{position:relative;background:var(--truck);border-radius:18px 18px 6px 6px;padding:14px;color:#fbf3e2;display:flex;gap:12px;align-items:flex-end;min-height:170px}
+.scene:before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(90deg,var(--chili) 0 28px,#fbf3e2 28px 56px);border-radius:18px 18px 0 0}
+.jasper{flex:0 0 90px;text-align:center;font-weight:700}
+.queue{flex:1;display:flex;gap:8px;overflow-x:auto}
+.cust{background:var(--card);color:var(--ink);border-radius:12px;padding:8px;min-width:120px;border:3px solid transparent;cursor:pointer;font:inherit;text-align:left}
+.cust.sel{border-color:var(--lamp)}.cust .o{font-size:1.4rem}
+.bar{height:6px;background:var(--soft);border-radius:3px;margin-top:4px}.bar i{display:block;height:100%;background:var(--chili);border-radius:3px}
+.kitchen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+button.st{font:inherit;font-weight:700;background:var(--card);color:var(--ink);border:2px solid var(--soft);border-radius:12px;padding:10px;cursor:pointer;position:relative;overflow:hidden}
+button.st:disabled{opacity:.6}button.st .p{position:absolute;left:0;bottom:0;height:4px;background:var(--lamp)}
+.tray{margin-top:10px;background:var(--card);border-radius:12px;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:56px}
+.tray span{font-size:1.6rem;cursor:pointer}
+.act{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--chili);color:#fff}
+.act.alt{background:var(--soft);color:var(--ink)}
+#msg{min-height:1.5em;font-weight:700;margin-top:6px}
+.over{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.over div{background:var(--bg);border-radius:16px;padding:20px;max-width:380px;text-align:center}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+</style></head><body><div class="wrap">
+<h1>Jasper’s Loempia Truck</h1>
+<div class="hud"><span>₪ <b id="money">0</b> shekels</span><span>⭐ <b id="served">0</b> geholpen</span><span>🏁 Level <b id="lvl">1</b>, doel <b id="goal"></b> klanten</span><span>⏱️ <b id="time">120</b>s</span><span>😠 <b id="lost">0</b>/3 weggelopen</span><button class="act alt" id="lvBtn" style="padding:2px 10px">Levels (R)</button></div>
+<div class="scene">
+ <div class="jasper"><svg viewBox="0 0 80 90" width="80" aria-label="Jasper"><circle cx="40" cy="34" r="20" fill="#e9bf94"/><path d="M19 32c0-16 10-22 21-22s22 6 22 22c-6-8-14-10-22-10s-16 2-21 10z" fill="#111"/><path d="M19 27q21-8 43 0v5q-21-8-43 0z" fill="#d7332b"/><path d="M61 28l11-5-2 9zM61 30l9 7-10-2z" fill="#d7332b"/><circle cx="33" cy="36" r="2.2" fill="#111"/><circle cx="47" cy="36" r="2.2" fill="#111"/><path d="M33 44q7 5 14 0" stroke="#111" stroke-width="2" fill="none"/><rect x="18" y="56" width="44" height="34" rx="10" fill="#fbf3e2"/><rect x="26" y="62" width="28" height="22" rx="4" fill="#d7332b"/></svg><div>Jasper</div></div>
+ <div class="queue" id="queue"></div>
+</div>
+<div class="kitchen" id="kitchen"></div>
+<div class="tray"><b>Dienblad:</b><span id="tray"></span><span style="flex:1"></span><button class="act alt" id="clear">Leeg</button><button class="act" id="serve">Serveer</button></div>
+<div id="msg">Kies een klant, maak de bestelling en serveer.</div>
+</div>
+<div class="over" id="over"><div><h2 id="ovT">Jasper opent zijn truck!</h2><p id="ovP">Klanten bestellen loempia’s, dumplings, phở, bánh mì, Big Latiao en nog veel meer. Klik op een station om te koken, kies een klant en serveer voordat het geduld op is. Haal het klantendoel per level; bij 3 weggelopen klanten ben je af. Druk op R voor het levelmenu.</p><button class="act" id="start">Start level 1</button></div></div>
+<div class="over" id="lvMenu" style="display:none"><div><h2>Levels</h2><div id="lvList"></div><p>Druk op R om te sluiten.</p></div></div>
+<script>
+const M={loempia:{e:"🥟",n:"Loempia",t:2500,p:4,a:"Bak loempia"},dumpling:{e:"🥠",n:"Dumplings",t:3500,p:5,a:"Stoom dumplings"},latiao:{e:"🌶️",n:"Big Latiao",t:800,p:2,a:"Pak Big Latiao"},boba:{e:"🧋",n:"Bubble tea",t:1600,p:3,a:"Shake bubble tea"}};
+M.loempia.e="🌯";M.dumpling.e="🥟";
+Object.assign(M,{pho:{e:"🍜",n:"Phở",t:4500,p:7,a:"Trek phở-bouillon"},banhmi:{e:"🥖",n:"Bánh mì",t:2200,p:5,a:"Beleg bánh mì"},tempura:{e:"🍤",n:"Tempura garnalen",t:2800,p:5,a:"Frituur tempura"},rijst:{e:"🥡",n:"Nasi goreng",t:3000,p:5,a:"Wok gebakken rijst"},onigiri:{e:"🍙",n:"Onigiri",t:1400,p:3,a:"Vorm onigiri"}});
+const names=["Bram","Maxim","Yannick","Kamal Mashourd","Enes","Zhyar","Arseni","Mohammed","Selman","Giel"];
+let S,loop;const LV=[{g:5,t:90,p:34,s:8,m:1},{g:7,t:100,p:30,s:7,m:2},{g:9,t:110,p:27,s:6,m:2},{g:11,t:115,p:24,s:5.5,m:3},{g:13,t:120,p:21,s:5,m:3},{g:16,t:130,p:18,s:4.2,m:4}];let cur=0,unlocked=0,run=false;const $=id=>document.getElementById(id);
+function init(){S={money:0,served:0,lost:0,time:LV[cur].t,q:[],tray:[],sel:null,busy:{},next:0,id:0};}
+function kitchen(){$("kitchen").innerHTML="";for(const k in M){const b=document.createElement("button");b.className="st";b.id="st-"+k;b.innerHTML=`${M[k].e} ${M[k].a}<i class="p"></i>`;b.onclick=()=>cook(k,b);$("kitchen").append(b);}}
+function cook(k,b){if(S.busy[k]||!run)return;if(S.tray.length>=8){say("Je dienblad is vol.");return}
+S.busy[k]=1;b.disabled=true;const p=b.querySelector(".p"),t0=Date.now();
+const iv=setInterval(()=>{const f=Math.min(1,(Date.now()-t0)/M[k].t);p.style.width=f*100+"%";if(f>=1){clearInterval(iv);p.style.width=0;b.disabled=false;S.busy[k]=0;S.tray.push(k);render();}},50);}
+function spawn(){const nm=names[Math.floor(Math.random()*names.length)],ks=Object.keys(M),n=nm==="Giel"?LV[cur].m+3:1+Math.floor(Math.random()*LV[cur].m),o=[];for(let i=0;i<n;i++)o.push(ks[Math.floor(Math.random()*ks.length)]);
+const pat=LV[cur].p+n*5;S.q.push({id:++S.id,name:nm,o,pat,max:pat});if(S.sel==null)S.sel=S.id;}
+function render(){$("lvl").textContent=cur+1;$("goal").textContent=LV[cur].g;$("money").textContent=S.money;$("served").textContent=S.served;$("time").textContent=Math.ceil(S.time);$("lost").textContent=S.lost;
+$("queue").innerHTML="";if(!S.q.length)$("queue").innerHTML="<em>Even geen klanten…</em>";
+S.q.forEach(c=>{const d=document.createElement("button");d.className="cust"+(c.id===S.sel?" sel":"");d.innerHTML=`<b>${c.name}</b><div class="o">${c.o.map(k=>M[k].e).join("")}</div><div class="bar"><i style="width:${c.pat/c.max*100}%"></i></div>`;d.onclick=()=>{S.sel=c.id;render()};$("queue").append(d);});
+$("tray").innerHTML=S.tray.map((k,i)=>`<span title="${M[k].n} weggooien" data-i="${i}">${M[k].e}</span>`).join("")||"<em style='font-size:1rem'>leeg</em>";}
+$("tray").onclick=e=>{const i=e.target.dataset.i;if(i!=null){S.tray.splice(+i,1);render();}};
+function say(t){$("msg").textContent=t}
+function sortc(a){return[...a].sort().join()}
+$("serve").onclick=()=>{const c=S.q.find(x=>x.id===S.sel);if(!c){say("Kies eerst een klant.");return}
+if(sortc(c.o)!==sortc(S.tray)){say(`${c.name} wil ${c.o.map(k=>M[k].n).join(", ")}. Dat klopt nog niet.`);return}
+const tip=Math.round(c.pat/c.max*3),sum=c.o.reduce((s,k)=>s+M[k].p,0)+tip;S.money+=sum;S.served++;S.tray=[];
+S.q=S.q.filter(x=>x!==c);S.sel=S.q[0]?.id??null;say(`${c.name} betaalt ₪${sum}${tip?` (incl. ₪${tip} fooi)`:""}. Cảm ơn!`);render();if(S.served>=LV[cur].g)end(true);};
+$("clear").onclick=()=>{S.tray=[];render()};
+function tick(){S.time-=.25;S.next-=.25;if(S.next<=0&&S.q.length<4){spawn();S.next=LV[cur].s}
+S.q.forEach(c=>c.pat-=.25);const gone=S.q.filter(c=>c.pat<=0);gone.forEach(c=>{S.lost++;say(`${c.name} had geen geduld meer en loopt weg.`)});
+S.q=S.q.filter(c=>c.pat>0);if(!S.q.find(c=>c.id===S.sel))S.sel=S.q[0]?.id??null;render();
+if(S.lost>=3)end(false,"Drie klanten liepen weg.");else if(S.time<=0)end(false,"De tijd is op.");}
+function end(win,why){clearInterval(loop);run=false;if(win)unlocked=Math.max(unlocked,Math.min(cur+1,LV.length-1));
+$("ovT").textContent=win?(cur===LV.length-1?"Alle levels gehaald!":`Level ${cur+1} gehaald!`):"Je bent af!";
+$("ovP").textContent=(win?"":why+" ")+`Jasper verdiende ${S.money} shekels en hielp ${S.served} klanten. Druk op R voor het levelmenu.`;
+if(win&&cur<LV.length-1)cur++;$("start").textContent=win?`Start level ${cur+1}`:"Probeer opnieuw";$("over").style.display="flex";}
+function lvMenu(){$("lvList").innerHTML=LV.map((l,i)=>`<button class="act ${i>unlocked?"alt":""}" ${i>unlocked?"disabled":""} data-l="${i}" style="margin:4px;width:100%">${i>unlocked?"🔒":i<unlocked?"✅":"▶️"} Level ${i+1}: ${l.g} klanten in ${l.t}s</button>`).join("");}
+function toggleMenu(){const m=$("lvMenu");if(m.style.display==="flex"){m.style.display="none";if(run)loop=setInterval(tick,250);}else{lvMenu();m.style.display="flex";clearInterval(loop);}}
+$("lvList").onclick=e=>{const i=e.target.closest("button")?.dataset.l;if(i==null)return;cur=+i;$("lvMenu").style.display="none";startLv();};
+$("lvBtn").onclick=toggleMenu;addEventListener("keydown",e=>{if(e.key==="r"||e.key==="R")toggleMenu();});
+function startLv(){init();$("over").style.display="none";spawn();S.next=6;render();say("Kies een klant, maak de bestelling en serveer.");clearInterval(loop);run=true;loop=setInterval(tick,250);}
+$("start").onclick=startLv;
+init();kitchen();render();
+</script></body></html>
