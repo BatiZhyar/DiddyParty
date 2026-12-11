@@ -13,5 +13,6 @@ window.PLAYZONE_GAMES = [
   {id:"last_light_zombie_survival", title:"Zombie Survival", category:"ARCADE", description:"Fight of zombies", emoji:"🧟", color:"linear-gradient(135deg,#36762E,#072D14)", file:"games/last_light_zombie_survival.html"},
   {id:"Schaak voor twee (4)", title:"Giels Schaak Arena", category:"BOARDGAME", description:"Low-key Giel in zijn vrije tijd", emoji:"♟️", color:"linear-gradient(135deg,#525151,#74360D)", file:"games/Schaak voor twee (4).html"},
   {id:"Wiebelbasket", title:"Wiebel Basket", category:"ARCADE", description:"NgaBallz", emoji:"🏀", color:"linear-gradient(135deg,#FF5111,#8E8A8F)", file:"games/Wiebelbasket.html"},
-  {id:"island_dwarf_dash_rebuilt", title:"Epstein Island", category:"PeePeePooPoo", description:"Gotta Catch em all", emoji:"👴", color:"linear-gradient(135deg,#FFFFFF,#1612FF)", file:"games/island_dwarf_dash_rebuilt.html"}
+  {id:"island_dwarf_dash_rebuilt", title:"Epstein Island", category:"PeePeePooPoo", description:"Gotta Catch em all", emoji:"👴", color:"linear-gradient(135deg,#FFFFFF,#1612FF)", file:"games/island_dwarf_dash_rebuilt.html"},
+  {id:"party-chaos", title:"Party Test", category:"PeePeePooPoo", description:"Gotta Catch em all", emoji:"👴", color:"linear-gradient(135deg,#FFFFFF,#1612FF)", file:"games/party-chaos.html"}
 ];
