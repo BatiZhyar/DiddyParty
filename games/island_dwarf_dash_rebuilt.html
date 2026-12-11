@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Island Dwarf Dash — Rebuilt</title>
+<style>
+:root{
+  --ink:#17323a;--muted:#60777a;--cream:#fff8e8;--paper:#fffdf6;
+  --teal:#087f83;--teal2:#20b8ad;--gold:#ffd15c;--coral:#ff765e;
+  --line:#dce9dc;--shadow:0 24px 70px #123c4930;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:var(--ink)}
+body{min-height:100vh;background:radial-gradient(circle at 12% 10%,#fff7c9 0 7%,transparent 24%),linear-gradient(145deg,#8fe0dc,#d6f1c6 58%,#f6e8b8);padding:clamp(10px,2.4vw,28px);display:flex;justify-content:center;align-items:center}
+button,select{font:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:4px solid #20b8ad88;outline-offset:3px}
+.app{width:min(1180px,100%);margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{font-weight:1000;font-size:clamp(20px,3.2vw,34px);letter-spacing:-1.3px;display:flex;align-items:center;gap:9px}
+.brand-mark{width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:0 5px 15px #1a777422;font-size:24px}
+.brand span:last-child{color:#087f83}
+.top-chip{background:#ffffffb8;border:1px solid #ffffff;padding:9px 14px;border-radius:99px;font-weight:850;font-size:13px;color:#376168}
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hud-stat{background:#fffdf0;border:1px solid #fff;border-radius:13px;padding:8px 13px;font-weight:900;box-shadow:0 4px 12px #164c4b12}
+.hud-stat small{display:block;color:#729091;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.hud-stat strong{font-size:17px}
+.hud-actions{margin-left:auto;display:flex;gap:8px}
+.small-btn,.secondary{background:#e8f6ef;color:#23575a;border:1px solid #cce8da}
+.small-btn{padding:10px 14px;border-radius:12px;font-weight:900}
+.small-btn:hover,.secondary:hover{filter:brightness(.97);transform:translateY(-1px)}
+.stage{position:relative;overflow:hidden;border:7px solid #fff;border-radius:25px;background:#1595a0;box-shadow:var(--shadow)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:clamp(10px,2vw,24px);background:linear-gradient(130deg,#0c3544d9,#073c42c9);backdrop-filter:blur(7px);z-index:5}
+.hidden{display:none!important}
+.panel{width:min(640px,100%);max-height:100%;overflow:auto;background:var(--paper);border:1px solid #fff;border-radius:24px;padding:clamp(18px,3vw,32px);box-shadow:0 25px 70px #062d3a55}
+.panel.center{text-align:center;width:min(540px,100%)}
+.eyebrow{font-size:11px;letter-spacing:2.5px;font-weight:1000;color:#168d89;text-transform:uppercase;margin-bottom:10px}
+h1{font-size:clamp(30px,5vw,53px);line-height:.98;letter-spacing:-2px;margin:0 0 12px}
+h1 em{font-style:normal;color:#0c9d91}
+h2{font-size:22px;margin:0 0 8px}
+.sub{color:var(--muted);line-height:1.55;margin:0 0 20px}
+.hero-icon{font-size:46px;margin-bottom:7px;filter:drop-shadow(0 6px 3px #1a6d4820)}
+.button-row{display:flex;gap:10px;flex-wrap:wrap}
+.button-row>*{flex:1;min-width:130px}
+.btn{padding:13px 17px;border-radius:14px;font-weight:1000;transition:transform .14s,filter .14s,box-shadow .14s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.02)}
+.btn:active{transform:translateY(1px)}
+.primary{background:linear-gradient(135deg,#ffdc70,#ffc64d);color:#553e13;box-shadow:0 5px 0 #e7aa37,0 10px 18px #e6ad3930}
+.secondary{background:#e9f6ef;color:#23575a;border:1px solid #cce8da;box-shadow:0 4px 0 #cce5d8}
+.tertiary{background:#f2efff;color:#62519a;border:1px solid #e0dafa}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:19px 0}
+.setting{display:grid;gap:7px;text-align:left;font-size:12px;font-weight:950;color:#557176}
+.setting select{width:100%;border:1px solid #d6e5d9;background:#fff;border-radius:12px;padding:11px;color:var(--ink);font-weight:750}
+.best-score{display:flex;justify-content:space-between;align-items:center;background:#f0f7e9;border:1px solid #e0ecd6;border-radius:14px;padding:12px 15px;margin:18px 0;font-weight:900}
+.best-score span:last-child{font-size:22px;color:#0b8d7f}
+.info-strip{background:#f3f8f2;border-radius:14px;padding:12px 14px;color:#597275;font-size:12px;line-height:1.5;margin-top:16px}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.help-card{background:#f2f8f0;border:1px solid #e4eee0;border-radius:14px;padding:13px;text-align:left}
+.help-card b{display:block;margin-bottom:5px}
+.key{display:inline-block;background:white;border:1px solid #d9e4dc;border-bottom-width:3px;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:1000;margin:2px}
+.result-score{font-size:clamp(38px,7vw,62px);font-weight:1000;letter-spacing:-2px;color:#0b8d7f;margin:6px 0 12px}
+.result-list{display:flex;justify-content:space-between;gap:12px;background:#f1f7ed;border-radius:12px;padding:12px 15px;margin:8px 0;font-weight:850}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;background:#fff9e9;border:1px solid #fff;padding:9px 16px;border-radius:99px;font-weight:950;box-shadow:0 7px 22px #1235;white-space:nowrap;pointer-events:none}
+.mobile-controls{display:none;position:absolute;inset:auto 12px 12px 12px;justify-content:space-between;align-items:end;pointer-events:none;z-index:2}
+.dpad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:4px;pointer-events:auto}
+.touch-key,.grab-touch{background:#ffffffc9;border:1px solid #fff;border-radius:12px;color:#17474a;font-weight:1000;box-shadow:0 3px 8px #063b3d33;user-select:none}
+.touch-key{font-size:17px}.touch-key[data-dir="up"]{grid-column:2}.touch-key[data-dir="left"]{grid-column:1;grid-row:2}.touch-key[data-dir="down"]{grid-column:2;grid-row:2}.touch-key[data-dir="right"]{grid-column:3;grid-row:2}
+.grab-touch{width:76px;height:76px;border-radius:50%;font-size:12px;background:#ffdc70;pointer-events:auto}
+.footer-tip{text-align:center;color:#3d7375;font-size:12px;font-weight:700;margin:12px 0 0}
+@media(max-width:680px){
+ body{padding:10px;align-items:flex-start}.topbar{margin-bottom:9px}.top-chip{display:none}
+ .stage{border-width:4px;border-radius:17px}.hud{gap:6px}.hud-stat{padding:6px 9px}.hud-stat strong{font-size:14px}.hud-stat small{font-size:9px}
+ .small-btn{padding:8px 10px;font-size:12px}.hud-actions{margin-left:0}
+ .mobile-controls{display:flex}.panel{border-radius:18px}.help-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){.brand{font-size:18px}.brand-mark{width:34px;height:34px;font-size:20px}.menu-grid{gap:8px}.help-grid{grid-template-columns:1fr}.hud-stat:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">🏝️</div><div>ISLAND <span>DWARF DASH</span></div></div>
+    <div class="top-chip">A tiny island. A giant adventure.</div>
+  </header>
+
+  <section class="hud" aria-label="Game status">
+    <div class="hud-stat"><small>Time left</small><strong>⏱ <span id="time">30.0</span>s</strong></div>
+    <div class="hud-stat"><small>Player 1</small><strong>🟥 <span id="p1score">0</span></strong></div>
+    <div class="hud-stat" id="p2stat"><small>Player 2</small><strong>🟦 <span id="p2score">0</span></strong></div>
+    <div class="hud-stat"><small>Power-up</small><strong id="powerlabel">—</strong></div>
+    <div class="hud-actions">
+      <button class="small-btn" id="pauseBtn">Ⅱ Pause</button>
+      <button class="small-btn" id="menuBtn">⌂ Menu</button>
+    </div>
+  </section>
+
+  <main class="stage">
+    <canvas id="game" width="960" height="540" aria-label="Island Dwarf Dash game"></canvas>
+    <div id="toast" class="hidden"></div>
+
+    <div class="overlay" id="mainMenu">
+      <section class="panel">
+        <div class="eyebrow">Welcome to paradise</div>
+        <div class="hero-icon">🧙‍♂️🌴</div>
+        <h1>Island <em>Dwarf Dash!</em></h1>
+        <p class="sub">Collect the island visitors, carry them to the striped drop-off hut and rack up points before the clock runs out.</p>
+        <div class="button-row">
+          <button class="btn primary" id="soloBtn">▶ Play solo</button>
+          <button class="btn secondary" id="versusBtn">⚔ Play 1 vs 1</button>
+        </div>
+        <div class="best-score"><span>🏆 Personal best</span><span id="highscore">0</span></div>
+        <div class="button-row">
+          <button class="btn secondary" id="optionsBtn">⚙ Game options</button>
+          <button class="btn tertiary" id="howBtn">❔ How to play</button>
+        </div>
+        <div class="info-strip">Tip: Visitors with shiny stars are worth extra points. Pick up one visitor at a time and watch for glowing power-ups!</div>
+      </section>
+    </div>
+
+    <div class="overlay hidden" id="optionsMenu">
+      <section class="panel">
+        <div class="eyebrow">Make it your island</div>
+        <h1>Game <em>options</em></h1>
+        <p class="sub">Choose how busy and speedy your island adventure should be.</p>
+        <div class="menu-grid">
+          <label class="setting">ROUND LENGTH
+            <select id="duration"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select>
+          </label>
+          <label class="setting">VISITOR SPAWNS
+            <select id="spawn"><option value="950">Relaxed</option><option value="650" selected>Busy</option><option value="420">Crowded</option></select>
+          </label>
+          <label class="setting">POWER-UP RATE
+            <select id="power"><option value="14000">Rare</option><option value="9500" selected>Occasional</option><option value="6000">Frequent</option></select>
+          </label>
+          <label class="setting">MOVEMENT PACE
+            <select id="pace"><option value="0.9">Chill</option><option value="1" selected>Normal</option><option value="1.25">Zoomy</option></select>
+          </label>
+        </div>
+        <div class="button-row"><button class="btn primary" id="saveOptions">✓ Save options</button><button class="btn secondary" id="optionsBack">← Back</button></div>
+      </section>
+    </div>
+
+    <div class="overlay hidden" id="howMenu">
+      <section class="panel">
+        <div class="eyebrow">A quick island briefing</div>
+        <h1>How to <em>play</em></h1>
+        <p class="sub">Round up visitors and deliver them to the hut in the centre of the island.</p>
+        <div class="help-grid">
+          <div class="help-card"><b>🟥 Player 1</b><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> move<br><span class="key">E</span> pick up / drop</div>
+          <div class="help-card"><b>🟦 Player 2</b><span class="key">↑</span><span class="key">←</span><span class="key">↓</span><span class="key">→</span> move<br><span class="key">Right Shift</span> pick up / drop</div>
+          <div class="help-card"><b>🚪 Deliver</b>Carry a visitor to the front entrance of the striped hut to score their points.</div>
+          <div class="help-card"><b>✨ Power-ups</b>Collect glowing orbs for speed, visitor magnet, double points or bonus points.</div>
+        </div>
+        <div class="info-strip">On phones and tablets, use the on-screen direction pad and the PICK UP button.</div>
+        <div class="button-row" style="margin-top:16px"><button class="btn primary" id="howBack">Got it!</button></div>
+      </section>
+    </div>
+
+    <div class="overlay hidden" id="pauseMenu">
+      <section class="panel center">
+        <div class="hero-icon">⏸️</div><div class="eyebrow">Take a breather</div>
+        <h1>Game <em>paused</em></h1><p class="sub">The island will be right here when you're ready.</p>
+        <div class="button-row"><button class="btn primary" id="resumeBtn">▶ Resume</button><button class="btn secondary" id="pauseHomeBtn">⌂ Main menu</button></div>
+      </section>
+    </div>
+
+    <div class="overlay hidden" id="endMenu">
+      <section class="panel center">
+        <div class="hero-icon" id="endIcon">🏝️</div><div class="eyebrow">Adventure complete</div>
+        <h1 id="endTitle">Time's up!</h1>
+        <p class="sub" id="endText">The island says thanks for visiting.</p>
+        <div class="result-score" id="finalScore">0</div>
+        <div class="result-list"><span>🏆 Personal best</span><strong id="endHigh">0</strong></div>
+        <div class="button-row" style="margin-top:18px"><button class="btn primary" id="againBtn">↻ Play again</button><button class="btn secondary" id="homeBtn">⌂ Main menu</button></div>
+      </section>
+    </div>
+
+    <div class="mobile-controls" id="mobileControls">
+      <div class="dpad">
+        <button class="touch-key" data-dir="up">▲</button>
+        <button class="touch-key" data-dir="left">◀</button>
+        <button class="touch-key" data-dir="down">▼</button>
+        <button class="touch-key" data-dir="right">▶</button>
+      </div>
+      <button class="grab-touch" id="touchGrab">PICK<br>UP</button>
+    </div>
+  </main>
+  <p class="footer-tip">WASD + E to play · Arrow keys + Right Shift for Player 2 · Esc to pause</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height,$=id=>document.getElementById(id);
+const panels=['mainMenu','optionsMenu','howMenu','pauseMenu','endMenu'];
+const keys=Object.create(null),touch=Object.create(null);
+let mode='solo',players=[],visitors=[],orbs=[],running=false,paused=false;
+let remaining=30,last=0,spawnClock=0,powerClock=0,toastTimer=0,high=0,settings={};
+let particles=[],decor=[],worldTime=0;
+try{high=Number(localStorage.getItem('idd-high-v2'))||0}catch(e){high=0}
+$('highscore').textContent=high;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const types=[
+ {name:'Island local',skin:'#e6b487',shirt:'#e85f50',hat:'#bd5543',points:1,weight:1},
+ {name:'Explorer',skin:'#d69a70',shirt:'#438fc0',hat:'#346f9a',points:2,weight:1.15},
+ {name:'Golden guest',skin:'#f2ca78',shirt:'#f2b93f',hat:'#fff0a5',points:5,weight:1.05},
+ {name:'Sleepy visitor',skin:'#d5b9e8',shirt:'#987ac1',hat:'#705b9c',points:2,weight:1.8},
+ {name:'Speedy visitor',skin:'#e5b28a',shirt:'#63b77c',hat:'#31845b',points:3,weight:.7}
+];
+function showPanel(id){panels.forEach(p=>$(p).classList.toggle('hidden',p!==id));}
+function toast(message){const el=$('toast');el.textContent=message;el.classList.remove('hidden');toastTimer=2.1;}
+function makePlayer(x,y,color,controls,label){return{x,y,color,controls,label,carry:null,speed:205,boost:0,magnet:0,double:0,score:0,grabCooldown:0,face:1};}
+function spawnVisitor(){
+ if(visitors.length>=34)return;
+ const r=Math.random(),t=r<.08?types[2]:r<.25?types[3]:r<.43?types[4]:r<.68?types[1]:types[0];
+ let x,y;do{x=rand(90,870);y=rand(65,475)}while(!onIsland(x,y));
+ visitors.push({...t,x,y,phase:rand(0,7),held:false});
+}
+function spawnOrb(){
+ if(orbs.length>=4)return;
+ const kinds=['magnet','speed','double','bonus'];
+ let x,y;do{x=rand(100,860);y=rand(75,465)}while(!onIsland(x,y));
+ orbs.push({x,y,kind:kinds[Math.floor(Math.random()*kinds.length)],phase:rand(0,7)});
+}
+function onIsland(x,y){return ((x-480)/430)**2+((y-270)/235)**2<.94}
+function start(which){
+ mode=which;settings={duration:+$('duration').value,spawn:+$('spawn').value,power:+$('power').value,pace:+$('pace').value};
+ remaining=settings.duration;spawnClock=0;powerClock=0;worldTime=0;visitors=[];orbs=[];particles=[];
+ players=[makePlayer(410,300,'#ed6551',{up:'w',down:'s',left:'a',right:'d',grab:'e'},'P1')];
+ if(mode==='versus')players.push(makePlayer(550,300,'#438ed5',{up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',grab:'Shift'},'P2'));
+ for(let i=0;i<16;i++)spawnVisitor();
+ running=true;paused=false;last=performance.now();keysClear();
+ $('p2stat').classList.toggle('hidden',mode!=='versus');
+ $('powerlabel').textContent='—';showPanel(null);panels.forEach(p=>$(p).classList.add('hidden'));
+ $('pauseBtn').textContent='Ⅱ Pause';requestAnimationFrame(loop);
+}
+function keysClear(){Object.keys(keys).forEach(k=>delete keys[k]);Object.keys(touch).forEach(k=>delete touch[k]);}
+function home(){running=false;paused=false;keysClear();$('p2stat').classList.add('hidden');$('highscore').textContent=high;showPanel('mainMenu');}
+function pause(){
+ if(!running)return;
+ paused=!paused;keysClear();
+ if(paused){showPanel('pauseMenu');$('pauseBtn').textContent='▶ Resume';}
+ else{showPanel(null);panels.forEach(p=>$(p).classList.add('hidden'));$('pauseBtn').textContent='Ⅱ Pause';last=performance.now();requestAnimationFrame(loop);}
+}
+function finish(){
+ running=false;paused=false;
+ const total=players.reduce((s,p)=>s+p.score,0);
+ if(total>high){high=total;try{localStorage.setItem('idd-high-v2',String(high))}catch(e){}}
+ $('highscore').textContent=high;$('endHigh').textContent=high;
+ if(mode==='versus'){
+  const a=players[0].score,b=players[1].score;
+  $('endTitle').textContent=a===b?'It’s a tie!':a>b?'Player 1 wins!':'Player 2 wins!';
+  $('endIcon').textContent=a===b?'🤝':'🏆';
+  $('finalScore').textContent=`${a} — ${b}`;
+  $('endText').textContent='A great island showdown. Fancy another round?';
+ }else{
+  $('endTitle').textContent='Time’s up!';
+  $('endIcon').textContent='🌴';
+  $('finalScore').textContent=`${players[0].score} points`;
+  $('endText').textContent='Nice work, island explorer. Your visitors made it home!';
+ }
+ $('p1score').textContent=players[0]?.score||0;$('p2score').textContent=players[1]?.score||0;
+ showPanel('endMenu');
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function hut(){return{x:402,y:198,w:156,h:144}}
+function atDoor(p){return p.x>450&&p.x<510&&p.y>325&&p.y<365}
+function pickup(p){
+ if(p.carry){const v=p.carry;v.held=false;v.x=clamp(p.x+24,50,910);v.y=clamp(p.y+8,45,495);p.carry=null;toast('Visitor set down');return}
+ const near=visitors.filter(v=>!v.held&&distance(p,v)<34).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+ if(near){near.held=true;p.carry=near;toast(`${near.name} picked up!`)}
+}
+function burst(x,y,color,count=12){
+ for(let i=0;i<count;i++){const a=rand(0,Math.PI*2),s=rand(35,150);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.35,.8),max:.8,color,size:rand(2,5)})}
+}
+function deliver(p){
+ if(p.carry&&atDoor(p)){
+  const v=p.carry,points=v.points*(p.double>0?2:1);
+  p.score+=points;p.carry=null;burst(480,340,'#ffdc69',22);toast(`+${points} ${points===1?'point':'points'}!`);
+ }
+}
+function collectPower(p){
+ for(let i=orbs.length-1;i>=0;i--){
+  const q=orbs[i];if(distance(p,q)>25)continue;
+  if(q.kind==='magnet')p.magnet=9;
+  if(q.kind==='speed')p.boost=8;
+  if(q.kind==='double')p.double=10;
+  if(q.kind==='bonus')p.score+=4;
+  const labels={magnet:'🧲 Visitor magnet!',speed:'💨 Speed boost!',double:'✨ Double points!',bonus:'🎁 +4 bonus points!'};
+  toast(labels[q.kind]);burst(q.x,q.y,'#fff2a1',15);orbs.splice(i,1);
+ }
+}
+function update(dt){
+ worldTime+=dt;remaining=Math.max(0,remaining-dt);
+ spawnClock+=dt*1000;powerClock+=dt*1000;
+ if(spawnClock>=settings.spawn){spawnClock=0;spawnVisitor()}
+ if(powerClock>=settings.power){powerClock=0;if(Math.random()<.9)spawnOrb()}
+ players.forEach(p=>{
+  const c=p.controls;
+  const left=!!(keys[c.left]||touch.left),right=!!(keys[c.right]||touch.right),up=!!(keys[c.up]||touch.up),down=!!(keys[c.down]||touch.down);
+  let dx=(right?1:0)-(left?1:0),dy=(down?1:0)-(up?1:0),len=Math.hypot(dx,dy)||1;
+  if(dx)p.face=Math.sign(dx);
+  let weight=p.carry?p.carry.weight:1,speed=p.speed*settings.pace/(weight>1.5?1.27:weight>1.1?1.12:1);
+  if(p.boost>0)speed*=1.48;
+  let nx=clamp(p.x+dx/len*speed*dt,35,W-35),ny=clamp(p.y+dy/len*speed*dt,35,H-35);
+  const ex=(nx-480)/410,ey=(ny-270)/218;
+  if(ex*ex+ey*ey<=1){p.x=nx;p.y=ny}else{
+   const a=Math.atan2(ey,ex);p.x=480+Math.cos(a)*405;p.y=270+Math.sin(a)*213;
+  }
+  p.boost=Math.max(0,p.boost-dt);p.magnet=Math.max(0,p.magnet-dt);p.double=Math.max(0,p.double-dt);
+  if(p.magnet>0&&!p.carry){const v=visitors.filter(v=>!v.held&&distance(p,v)<90).sort((a,b)=>distance(p,a)-distance(p,b))[0];if(v&&distance(p,v)<29){v.held=true;p.carry=v;toast('🧲 Visitor magnet!')}}
+  collectPower(p);deliver(p);
+ });
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;p.life-=dt});
+ particles=particles.filter(p=>p.life>0);
+ if(remaining<=0)finish();
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.add('hidden')}
+}
+function drawPalm(x,y,s=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ ctx.fillStyle='#95633d';ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(-1,-18);ctx.lineTo(5,-18);ctx.lineTo(7,8);ctx.fill();
+ ctx.strokeStyle='#168653';ctx.lineWidth=7;ctx.lineCap='round';
+ for(let i=0;i<6;i++){let a=-Math.PI/2+i*Math.PI/3;ctx.beginPath();ctx.moveTo(2,-18);ctx.quadraticCurveTo(Math.cos(a)*13,-32+Math.sin(a)*8,Math.cos(a)*28,-20+Math.sin(a)*17);ctx.stroke()}
+ ctx.restore();
+}
+function drawWorld(){
+ ctx.clearRect(0,0,W,H);
+ const sea=ctx.createLinearGradient(0,0,W,H);sea.addColorStop(0,'#31b8c2');sea.addColorStop(1,'#087f98');ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
+ ctx.globalAlpha=.18;ctx.strokeStyle='#d5ffff';ctx.lineWidth=3;
+ for(let y=35;y<H;y+=48){ctx.beginPath();for(let x=0;x<=W;x+=12)ctx.lineTo(x,y+Math.sin(x*.025+y)*4);ctx.stroke()}ctx.globalAlpha=1;
+ ctx.fillStyle='#e7c77f';ctx.beginPath();ctx.ellipse(480,270,440,245,0,0,Math.PI*2);ctx.fill();
+ const grass=ctx.createRadialGradient(420,220,35,480,270,440);grass.addColorStop(0,'#a5dc77');grass.addColorStop(1,'#55ad69');ctx.fillStyle=grass;ctx.beginPath();ctx.ellipse(480,270,424,228,0,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<35;i++){let x=65+(i*173)%830,y=50+(i*97)%440;if(onIsland(x,y)){ctx.fillStyle=i%2?'#b9e58b':'#70bd6c';ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(x,y,rand(5,12),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}}
+ // winding sandy paths
+ ctx.strokeStyle='#e8d39b';ctx.lineWidth=39;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(480,345);ctx.bezierCurveTo(470,400,480,450,480,470);ctx.moveTo(480,345);ctx.bezierCurveTo(380,290,260,280,105,270);ctx.moveTo(480,345);ctx.bezierCurveTo(600,280,730,270,855,270);ctx.moveTo(480,345);ctx.bezierCurveTo(430,250,450,160,480,75);ctx.stroke();
+ ctx.strokeStyle='#f6e6ba';ctx.lineWidth=3;ctx.setLineDash([10,13]);ctx.stroke();ctx.setLineDash([]);
+ [[125,130,.9],[225,425,.85],[815,125,1],[835,415,.9],[340,95,.8],[660,445,.9],[95,310,.75],[875,275,.7]].forEach(v=>drawPalm(v[0],v[1],v[2]));
+ // little beach rocks
+ for(let i=0;i<18;i++){let x=100+(i*83)%760,y=75+(i*61)%390;if(onIsland(x,y)){ctx.fillStyle='#e8d7a8';ctx.beginPath();ctx.ellipse(x,y,5,3,.4,0,Math.PI*2);ctx.fill()}}
+ drawHut();
+}
+function drawHut(){
+ const b=hut();
+ ctx.save();ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(480,350,112,17,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#86543a';ctx.fillRect(b.x-5,b.y+12,b.w+10,b.h);
+ ctx.fillStyle='#fff9e9';ctx.fillRect(b.x,b.y+4,b.w,b.h-4);
+ ctx.save();ctx.beginPath();ctx.rect(b.x,b.y+4,b.w,b.h-4);ctx.clip();
+ for(let x=b.x-2;x<b.x+b.w;x+=26){ctx.fillStyle='#268fc4';ctx.fillRect(x,b.y+4,13,b.h)}
+ ctx.restore();
+ ctx.fillStyle='#a95d3d';ctx.beginPath();ctx.moveTo(b.x-13,b.y+12);ctx.lineTo(480,b.y-38);ctx.lineTo(b.x+b.w+13,b.y+12);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#f5d477';ctx.fillRect(450,294,60,48);ctx.fillStyle='#704a38';ctx.fillRect(460,302,40,40);
+ ctx.fillStyle='#fff1b7';ctx.fillRect(468,306,24,36);
+ ctx.fillStyle='#173d45';ctx.font='1000 14px system-ui';ctx.textAlign='center';ctx.fillText('DROP-OFF',480,180);
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(480,190,3,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function drawVisitor(v,x=v.x,y=v.y){
+ ctx.save();ctx.translate(x,y+Math.sin(worldTime*3+v.phase)*1.5);
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,13,11,4,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=v.shirt;ctx.beginPath();ctx.roundRect(-8,-2,16,15,5);ctx.fill();
+ ctx.fillStyle=v.skin;ctx.beginPath();ctx.arc(0,-9,8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=v.hat;ctx.beginPath();ctx.moveTo(-9,-12);ctx.lineTo(-6,-21);ctx.lineTo(5,-21);ctx.lineTo(9,-12);ctx.closePath();ctx.fill();ctx.fillRect(-10,-13,20,3);
+ ctx.fillStyle='#25383a';ctx.fillRect(-4,-9,2,2);ctx.fillRect(3,-9,2,2);
+ if(v.points>=3){ctx.fillStyle='#fff5a8';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('★'+v.points,0,-28)}
+ ctx.restore();
+}
+function drawPlayer(p,i){
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,15,16,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-10,-5,20,23,6);ctx.fill();
+ ctx.fillStyle='#efc49e';ctx.beginPath();ctx.arc(0,-14,11,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e9e9e9';ctx.beginPath();ctx.arc(0,-19,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-10,-19,4,9);ctx.fillRect(6,-19,4,9);
+ ctx.fillStyle='#18333a';ctx.fillRect(-5,-15,2,2);ctx.fillRect(3,-15,2,2);
+ ctx.fillStyle='#fff';ctx.font='1000 11px system-ui';ctx.textAlign='center';ctx.fillText(p.label,0,34);
+ if(p.carry){drawVisitor(p.carry,18,-29);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(4,-3);ctx.lineTo(12,-18);ctx.stroke()}
+ if(p.boost>0||p.magnet>0||p.double>0){ctx.strokeStyle=p.magnet>0?'#ff8bc3':p.double>0?'#ffe477':'#a9efff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,24+Math.sin(worldTime*12)*2,0,Math.PI*2);ctx.stroke()}
+ ctx.restore();
+}
+function draw(){
+ drawWorld();
+ orbs.forEach(q=>{const colors={magnet:'#e86aa6',speed:'#4caee9',double:'#f0bd42',bonus:'#9674df'},symbols={magnet:'M',speed:'⚡',double:'2×',bonus:'+'};let y=q.y+Math.sin(worldTime*4+q.phase)*4;
+ ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(q.x,y+15,13,4,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colors[q.kind];ctx.beginPath();ctx.arc(q.x,y,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='1000 13px system-ui';ctx.textAlign='center';ctx.fillText(symbols[q.kind],q.x,y+5)});
+ visitors.forEach(v=>{if(!v.held)drawVisitor(v)});
+ players.forEach(drawPlayer);
+ particles.forEach(p=>{ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1});
+ $('time').textContent=remaining.toFixed(1);$('p1score').textContent=players[0]?.score||0;$('p2score').textContent=players[1]?.score||0;
+ let powers=players.map(p=>p.boost>0?'Speed':p.magnet>0?'Magnet':p.double>0?'2× points':null).filter(Boolean);
+ $('powerlabel').textContent=powers.join(' / ')||'—';
+}
+function loop(now){
+ if(!running||paused)return;
+ const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
+ update(dt);draw();
+ if(running&&!paused)requestAnimationFrame(loop);
+}
+function doGrab(playerIndex=0){if(!running||paused)return;const p=players[playerIndex];if(p)pickup(p)}
+window.addEventListener('keydown',e=>{
+ let key=e.key.length===1?e.key.toLowerCase():e.key;
+ if(key==='Escape'&&running){e.preventDefault();pause();return}
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+ if(paused)return;
+ keys[key]=true;
+ if(!e.repeat&&running){if(key==='e')doGrab(0);if(key==='Shift'&&mode==='versus')doGrab(1)}
+});
+window.addEventListener('keyup',e=>{let key=e.key.length===1?e.key.toLowerCase():e.key;keys[key]=false});
+window.addEventListener('blur',()=>{keysClear();if(running&&!paused)pause()});
+$('soloBtn').addEventListener('click',()=>start('solo'));
+$('versusBtn').addEventListener('click',()=>start('versus'));
+$('optionsBtn').addEventListener('click',()=>showPanel('optionsMenu'));
+$('howBtn').addEventListener('click',()=>showPanel('howMenu'));
+$('saveOptions').addEventListener('click',()=>{showPanel('mainMenu');toast('Options saved!')});
+$('optionsBack').addEventListener('click',()=>showPanel('mainMenu'));
+$('howBack').addEventListener('click',()=>showPanel('mainMenu'));
+$('pauseBtn').addEventListener('click',()=>{if(running)pause()});
+$('resumeBtn').addEventListener('click',()=>{if(paused)pause()});
+$('menuBtn').addEventListener('click',home);
+$('pauseHomeBtn').addEventListener('click',home);
+$('homeBtn').addEventListener('click',home);
+$('againBtn').addEventListener('click',()=>start(mode));
+$('touchGrab').addEventListener('pointerdown',e=>{e.preventDefault();doGrab(0)});
+document.querySelectorAll('.touch-key').forEach(btn=>{
+ const dir=btn.dataset.dir;
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();touch[dir]=true;btn.setPointerCapture?.(e.pointerId)});
+ const release=e=>{e.preventDefault();touch[dir]=false};
+ btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);
+});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage'))e.preventDefault()});
+function initialScene(){
+ players=[makePlayer(410,300,'#ed6551',{up:'w',down:'s',left:'a',right:'d',grab:'e'},'P1')];
+ for(let i=0;i<13;i++)spawnVisitor();
+ draw();
+}
+initialScene();
+})();
+</script>
+</body>
+</html>
