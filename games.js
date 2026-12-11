@@ -11,5 +11,6 @@ window.PLAYZONE_GAMES = [
   {id:"Maxim’s Hill Climb (1) (2)", title:"Hill Climb", category:"ARCADE", description:"Climb hills like Giel", emoji:"🚗", color:"linear-gradient(135deg,#8CE3E3,#0FCF28)", file:"games/Maxim’s Hill Climb (1) (2).html"},
   {id:"Stickfront (1)", title:"Stick Front", category:"ARCADE", description:"Stick War", emoji:"⚔️", color:"linear-gradient(135deg,#B2B2B2,#1B2A2A)", file:"games/Stickfront (1).html"},
   {id:"last_light_zombie_survival", title:"Zombie Survival", category:"ARCADE", description:"Fight of zombies", emoji:"🧟", color:"linear-gradient(135deg,#36762E,#072D14)", file:"games/last_light_zombie_survival.html"},
-  {id:"Schaak voor twee (4)", title:"Giels Schaak Arena", category:"BOARDGAME", description:"Low-key Giel in zijn vrije tijd", emoji:"♟️", color:"linear-gradient(135deg,#525151,#74360D)", file:"games/Schaak voor twee (4).html"}
+  {id:"Schaak voor twee (4)", title:"Giels Schaak Arena", category:"BOARDGAME", description:"Low-key Giel in zijn vrije tijd", emoji:"♟️", color:"linear-gradient(135deg,#525151,#74360D)", file:"games/Schaak voor twee (4).html"},
+  {id:"Wiebelbasket", title:"Wiebel Basket", category:"BOARDGAME", description:"Low-key Giel in zijn vrije tijd", emoji:"🏀", color:"linear-gradient(135deg,#525151,#74360D)", file:"games/Wiebelbasket.html"}
 ];
