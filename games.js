@@ -7,7 +7,7 @@ window.PLAYZONE_GAMES = [
   {id:"preview", title:"Fucking Burd", category:"ARCADE", description:"Flappybird", emoji:"🐦", color:"linear-gradient(135deg,#C2F9FF,#4F9E61)", file:"games/preview.html"},
   {id:"maxim_belly_edition", title:"FoodEater", category:"ARCADE", description:"The Maxim Experience", emoji:"🍔", color:"linear-gradient(135deg,#38C54D,#FFE241)", file:"games/maxim_belly_edition.html"},
   {id:"Busting_Bram", title:"Busting Bram", category:"ARCADE", description:"Don't get caught busting", emoji:"🛌", color:"linear-gradient(135deg,#FFFFFF,#4060FF)", file:"games/Busting_Bram.html"},
-  {id:"Jasper_Sushi_Factory", title:"Sushi Factory", category:"ARCADE", description:"Making Sushi with Jappie", emoji:"🍣", color:"linear-gradient(135deg,#FF71C4,#FFFFFF)", file:"games/Jasper_Sushi_Factory.html"},
+  {id:"Jasper’s Loempia Truck", title:"Jasper’s Loempia Truck", category:"ARCADE", description:"Making Sushi with Jappie", emoji:"🍣", color:"linear-gradient(135deg,#FF71C4,#FFFFFF)", file:"games/Jasper’s Loempia Truck.html"},
   {id:"Maxim’s Hill Climb (1) (2)", title:"Hill Climb", category:"ARCADE", description:"Climb hills like Giel", emoji:"🚗", color:"linear-gradient(135deg,#8CE3E3,#0FCF28)", file:"games/Maxim’s Hill Climb (1) (2).html"},
   {id:"Stickfront (1)", title:"Stick Front", category:"ARCADE", description:"Stick War", emoji:"⚔️", color:"linear-gradient(135deg,#B2B2B2,#1B2A2A)", file:"games/Stickfront (1).html"},
   {id:"last_light_zombie_survival", title:"Zombie Survival", category:"ARCADE", description:"Fight of zombies", emoji:"🧟", color:"linear-gradient(135deg,#36762E,#072D14)", file:"games/last_light_zombie_survival.html"},
