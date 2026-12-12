@@ -15,5 +15,6 @@ window.PLAYZONE_GAMES = [
   {id:"Wiebelbasket", title:"Wiebel Basket", category:"ARCADE", description:"NgaBallz", emoji:"🏀", color:"linear-gradient(135deg,#FF5111,#8E8A8F)", file:"games/Wiebelbasket.html"},
   {id:"island_dwarf_dash_rebuilt", title:"Epstein Island", category:"PeePeePooPoo", description:"Gotta Catch em all", emoji:"👴", color:"linear-gradient(135deg,#FFFFFF,#1612FF)", file:"games/island_dwarf_dash_rebuilt.html"},
   {id:"party-chaos", title:"Party Test", category:"Test", description:"dit is test, nog nie af", emoji:"❓", color:"linear-gradient(135deg,#FFFFFF,#FFFFFF)", file:"games/party-chaos.html"},
-  {id:"game", title:"Giel vs the Boys", category:"#1 Game", description:"Fight all the Giels", emoji:"🗿", color:"linear-gradient(135deg,#66TTE4,#FFE889)", file:"games/game.html"}
+  {id:"game", title:"Giel vs the Boys", category:"#1 Game", description:"Fight all the Giels", emoji:"🗿", color:"linear-gradient(135deg,#66TTE4,#FFE889)", file:"games/game.html"},
+  {id:"low-poly-brawl (3)", title:"BAB", category:"#1 Game", description:"Better ABA", emoji:"💥", color:"linear-gradient(135deg,#EER456,#AA5566)", file:"low-poly-brawl (3)/game.html"}
 ];
