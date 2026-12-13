@@ -17,5 +17,5 @@ window.PLAYZONE_GAMES = [
   {id:"party-chaos", title:"Party Test", category:"Test", description:"dit is test, nog nie af", emoji:"❓", color:"linear-gradient(135deg,#FFFFFF,#FFFFFF)", file:"games/party-chaos.html"},
   {id:"game", title:"Giel vs the Boys", category:"#1 Game", description:"Fight all the Giels", emoji:"🗿", color:"linear-gradient(135deg,#66TTE4,#FFE889)", file:"games/game.html"},
   {id:"low-poly-brawl (3)", title:"BAB", category:"WITH FRIENDS", description:"Better ABA", emoji:"💥", color:"linear-gradient(135deg,#EER456,#AA5566)", file:"games/low-poly-brawl (3).html"},
-  {id:"aeon-reborn (2)", title:"Adventure Time", category:"ADVENTURE", description:"I dunno", emoji:"✨", color:"linear-gradient(135deg,#D397FA,#89E3D6)", file:"games/aeon-reborn (2)html"}
+  {id:"aeon-reborn (2)", title:"Adventure Time", category:"ADVENTURE", description:"I dunno", emoji:"✨", color:"linear-gradient(135deg,#D397FA,#89E3D6)", file:"games/aeon-reborn (2).html"}
 ];
