@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yannicks Mystery Juice</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:radial-gradient(ellipse at top,#25365b,#0b1020 70%); color:#f6f7ff; font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
+  .shell { width:min(100%,1040px); padding:18px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+  h1 { font-size:clamp(22px,4vw,34px); margin:0; letter-spacing:.02em; text-shadow:0 3px 0 #5c3a9d; }
+  .sub { color:#b9c5e8; font-size:13px; }
+  .hud { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .pill { background:#182541; border:1px solid #42557f; border-radius:12px; padding:8px 12px; font-size:14px; box-shadow:0 4px 0 #0a1020; }
+  .pill strong { color:#fff0a8; }
+  #gameWrap { position:relative; border:3px solid #7188bc; border-radius:18px; overflow:hidden; box-shadow:0 18px 55px #0009; background:#101a35; }
+  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
+  #overlay { position:absolute; inset:0; display:grid; place-items:center; background:#081126c9; padding:20px; text-align:center; }
+  #overlay.hidden { display:none; }
+  .panel { max-width:540px; background:#182541f2; border:1px solid #8195c8; border-radius:18px; padding:24px; box-shadow:0 12px 40px #0008; }
+  .panel h2 { margin:0 0 8px; font-size:28px; color:#fff0a8; }
+  .panel p { color:#d5def6; line-height:1.5; }
+  button { cursor:pointer; border:0; border-radius:11px; padding:11px 18px; color:#1b1930; background:linear-gradient(#fff0a8,#ffc85c); font-weight:800; font-size:15px; box-shadow:0 4px 0 #a96d27; }
+  button:hover { filter:brightness(1.08); transform:translateY(-1px); }
+  .help { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; color:#c2cce8; font-size:13px; padding:12px 2px 0; }
+  kbd { background:#263858; border:1px solid #53688f; border-radius:5px; padding:2px 6px; color:white; }
+  @media(max-width:600px){ .shell{padding:9px} .pill{font-size:12px;padding:7px 9px} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div><h1>🥤 Yannicks Mystery Juice</h1><div class="sub">A suspiciously wholesome platforming adventure</div></div>
+    <div class="sub">3 zones · 3 rivals · 1 very empty bottle</div>
+  </header>
+  <div class="hud">
+    <div class="pill">🧴 Bottle: <strong id="fill">0%</strong></div>
+    <div class="pill">⭐ Stars: <strong id="stars">0</strong></div>
+    <div class="pill">❤️ Lives: <strong id="lives">3</strong></div>
+    <div class="pill">📍 Zone: <strong id="zone">1 / 3</strong></div>
+    <div class="pill">✨ <strong id="status">Find the juice!</strong></div>
+  </div>
+  <div id="gameWrap">
+    <canvas id="game" width="960" height="540" aria-label="Yannicks Mystery Juice 2D platform game"></canvas>
+    <div id="overlay">
+      <div class="panel">
+        <h2>Yannicks Mystery Juice</h2>
+        <p>Yannick — a blond, ridiculously buff adventurer — has an empty bottle and a very important mission. Leap across floating platforms, dodge Jappie, Brammer and Maxim, collect strange power-ups, and find the glowing mystery juice vats.</p>
+        <p><b>Controls:</b> move with A/D or ←/→, jump with W / ↑ / Space. Press ↓ to drop through one-way platforms. Collect 5 juice orbs per zone to unlock the exit.</p>
+        <button id="startBtn">Start adventure</button>
+      </div>
+    </div>
+  </div>
+  <div class="help">
+    <span><kbd>A</kbd><kbd>D</kbd> / arrows move · <kbd>Space</kbd> jump · <kbd>↓</kbd> drop</span>
+    <span>Grab ⭐ stars · 🧪 mystery drops · 🛡️ shields · reach the portal!</span>
+  </div>
+</div>
+<script>
+(() => {
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const ui = id => document.getElementById(id);
+const keys = {};
+let state='title', level=0, stars=0, lives=3, juice=0, frame=0, camera=0, messageTimer=0, message='Find the juice!';
+let player, platforms=[], enemies=[], pickups=[], goal, particles=[], checkpoint=0, invuln=0, shield=0;
+const zones = [
+ {name:'Protein Peaks', sky:['#192e55','#526b9b'], length:2200, juiceColor:'#f6fbff'},
+ {name:'Moonlit Milkworks', sky:['#20204c','#69508f'], length:2450, juiceColor:'#f5fbff'},
+ {name:'The Cosmic Cooler', sky:['#102d43','#347b91'], length:2700, juiceColor:'#fff7db'}
+];
+function say(s){message=s;messageTimer=130;ui('status').textContent=s;}
+function resetPlayer(){player={x:70,y:390,w:34,h:55,vx:0,vy:0,on:false,face:1,blink:0};}
+function platform(x,y,w,h=18,type='normal'){platforms.push({x,y,w,h,type});}
+function enemy(x,y,type,range=110){let data={Jappie:{w:38,h:70,color:'#2b8a78',hair:'#17202c',speed:1.45},Brammer:{w:42,h:48,color:'#e9b65b',hair:'#f2d47a',speed:1.8},Maxim:{w:40,h:58,color:'#4f8ac7',hair:'#e7c56e',speed:1.25}}[type];enemies.push({x,y,baseY:y,home:x,dir:1,range,type,...data,alive:true});}
+function pickup(x,y,type){pickups.push({x,y,type,got:false,bob:Math.random()*6});}
+function build(n){
+ level=n; const z=zones[n]; platforms=[];enemies=[];pickups=[];particles=[];camera=0;juice=0;checkpoint=0;
+ // Main floating route with gaps and a few lower safety ledges.
+ platform(0,492,340,48,'ground'); platform(400,445,180); platform(650,375,170); platform(890,430,190);
+ platform(1140,350,160); platform(1370,405,180); platform(1620,330,190); platform(1880,420,320,'ground');
+ platform(250,360,110,'', 'cloud'); platform(520,300,90,16,'cloud'); platform(780,270,100,16,'cloud');
+ platform(1040,270,80,16,'cloud'); platform(1270,245,100,16,'cloud'); platform(1510,260,90,16,'cloud'); platform(1780,270,100,16,'cloud');
+ if(n>0){platform(340,420,75,15,'bounce');platform(720,460,100,15,'bounce');platform(1450,470,100,15,'bounce');}
+ if(n>1){platform(590,210,90,15,'cloud');platform(1690,190,110,15,'cloud');}
+ enemy(470,375,'Jappie',95);enemy(960,360,'Brammer',85);enemy(1515,345,'Maxim',115);
+ if(n>=1){enemy(1190,280,'Jappie',75);enemy(1830,350,'Brammer',85);}
+ if(n>=2){enemy(700,305,'Maxim',100);enemy(1740,120,'Jappie',90);}
+ // Five required mystery drops per zone.
+ [[185,445],[465,395],[710,325],[1010,380],[1190,300],[1450,350],[1690,280],[1970,365]].forEach((p,i)=>pickup(p[0],p[1],i%4===0?'star':'juice'));
+ pickup(560,255,'shield');pickup(1320,205,'boost');pickup(1810,235,'star');
+ goal={x:z.length-110,y:350,w:55,h:72,open:false};
+ resetPlayer();say('Zone '+(n+1)+': '+z.name);
+}
+function start(){stars=0;lives=3;build(0);state='playing';ui('overlay').classList.add('hidden');updateHud();}
+function updateHud(){ui('fill').textContent=Math.min(100,Math.round(juice/5*100))+'%';ui('stars').textContent=stars;ui('lives').textContent=lives;ui('zone').textContent=(level+1)+' / 3';ui('status').textContent=message;}
+function burst(x,y,color,count=10){for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.8)*5,life:30,color});}
+function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function hurt(){if(invuln>0||shield>0)return; lives--;invuln=100;burst(player.x+15,player.y+25,'#ff738c',18);say('Ouch! Watch out for the rivals!');player.x=Math.max(40,player.x-90);player.y=300;player.vy=-4;if(lives<=0){state='over';showOverlay('Bottle busted!','The rivals got the better of Yannick this time. Stars collected: '+stars+'. Give it another go?','Try again');}updateHud();}
+function update(){
+ if(state!=='playing')return;frame++; if(invuln>0)invuln--;if(shield>0)shield--;if(messageTimer>0){messageTimer--;if(!messageTimer)message='Keep moving!';}
+ const left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD,jump=keys.Space||keys.ArrowUp||keys.KeyW;
+ if(left){player.vx-=.65;player.face=-1;}if(right){player.vx+=.65;player.face=1;}
+ player.vx*=.82;player.vx=Math.max(-5,Math.min(5,player.vx));
+ if(jump&&player.on){player.vy=-12.5;player.on=false;burst(player.x+17,player.y+50,'#c7e9ff',5);}
+ if(keys.ArrowDown&&player.on){player.y+=5;player.on=false;}
+ player.vy=Math.min(13,player.vy+.55);player.x+=player.vx;player.y+=player.vy;player.on=false;
+ if(player.x<0)player.x=0;
+ for(const p of platforms){
+   if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-player.vy<=p.y+5){player.y=p.y-player.h;player.vy=0;player.on=true;}
+ }
+ if(player.y>H+100){hurt();if(state!=='playing')return;}
+ for(const e of enemies){if(!e.alive)continue;e.x+=e.speed*e.dir;if(Math.abs(e.x-e.home)>e.range)e.dir*=-1;
+   if(rects(player,{x:e.x,y:e.y,w:e.w,h:e.h})){if(player.vy>1&&player.y+player.h<e.y+e.h*.55){e.alive=false;player.vy=-8;stars+=2;burst(e.x+e.w/2,e.y,'#ffe58a',15);say(e.type+' defeated! +2 stars');}else hurt();}
+ }
+ for(const p of pickups){if(p.got)continue;const bob=Math.sin((frame+p.bob)*.08)*5;let box={x:p.x,y:p.y+bob,w:24,h:24};if(rects(player,box)){p.got=true;
+   if(p.type==='juice'){juice++;say('Mystery drop collected!');burst(p.x,p.y,'#f8fbff',9);}
+   if(p.type==='star'){stars+=1;say('Shiny star! +1');burst(p.x,p.y,'#ffe27b',10);}
+   if(p.type==='shield'){shield=500;say('Bubble shield activated!');burst(p.x,p.y,'#7ce8ff',15);}
+   if(p.type==='boost'){player.vy=-14;stars+=1;say('Mega jump! +1 star');burst(p.x,p.y,'#c5a1ff',15);}
+ }}
+ goal.open=juice>=5;
+ if(rects(player,goal)&&goal.open){if(level<2){state='between';showOverlay('Zone cleared!','Bottle filled to 100%. Yannick found another trail of mystery drops. On to '+zones[level+1].name+'!','Next zone');}else{state='won';showOverlay('Mystery solved!','Yannick filled his bottle, conquered all three zones and collected '+stars+' stars. The mystery juice tastes… surprisingly like vanilla.','Play again');}}
+ camera=Math.max(0,Math.min(zones[level].length-W,player.x-W*.36));
+ for(const pt of particles){pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.12;pt.life--;}particles=particles.filter(p=>p.life>0);
+ updateHud();
+}
+function showOverlay(title,desc,button){ui('overlay').classList.remove('hidden');ui('overlay').innerHTML='<div class="panel"><h2>'+title+'</h2><p>'+desc+'</p><button id="overlayBtn">'+button+'</button></div>';ui('overlayBtn').onclick=()=>{if(state==='between'){build(level+1);state='playing';ui('overlay').classList.add('hidden');}else start();};}
+function drawBackground(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,zones[level].sky[0]);g.addColorStop(1,zones[level].sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant moons / stars
+ for(let i=0;i<75;i++){let x=((i*137-camera*.18)%(W+80)+W+80)%(W+80),y=(i*71)%330;ctx.fillStyle=i%4?'#dce8ff66':'#fff2b0aa';ctx.fillRect(x,y,2+(i%3),2+(i%3));}
+ for(let i=0;i<6;i++){let x=((i*230-camera*.32)%(W+250)+W+250)%(W+250)-60;ctx.fillStyle='#b8d4ed18';ctx.beginPath();ctx.arc(x,420,90+i%3*20,Math.PI,0);ctx.fill();}
+}
+function drawPlatform(p){let x=p.x-camera;if(x+p.w<0||x>W)return;ctx.fillStyle=p.type==='bounce'?'#65d6b1':p.type==='ground'?'#344d75':'#637ba8';ctx.beginPath();ctx.roundRect(x,p.y,p.w,p.h,7);ctx.fill();ctx.fillStyle=p.type==='bounce'?'#b4ffe1':'#a9c5ee';ctx.fillRect(x+5,p.y+2,p.w-10,4);if(p.type==='cloud'){ctx.fillStyle='#d5e5ff55';ctx.fillRect(x+12,p.y+7,p.w-24,3);}}
+function drawYannick(){let x=player.x-camera,y=player.y;if(invuln>0&&Math.floor(frame/5)%2===0)return;
+ // shadow
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x+17,y+57,19,5,0,0,Math.PI*2);ctx.fill();
+ // legs and boots
+ ctx.fillStyle='#28324a';ctx.fillRect(x+5,y+37,10,16);ctx.fillRect(x+20,y+37,10,16);ctx.fillStyle='#151b2b';ctx.fillRect(x+2,y+49,15,7);ctx.fillRect(x+18,y+49,15,7);
+ // buff torso and arms
+ ctx.fillStyle='#e7b27e';ctx.beginPath();ctx.roundRect(x+5,y+15,25,27,8);ctx.fill();
+ ctx.beginPath();ctx.ellipse(x+3,y+28,7,13,-.2,0,Math.PI*2);ctx.ellipse(x+32,y+28,7,13,.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f0c493';ctx.beginPath();ctx.arc(x+17,y+9,11,0,Math.PI*2);ctx.fill();
+ // blond hair
+ ctx.fillStyle='#e9c34e';ctx.beginPath();ctx.arc(x+16,y+5,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(x+7,y+3,19,4);
+ // face
+ ctx.fillStyle='#26334b';ctx.fillRect(x+11,y+9,2,2);ctx.fillRect(x+21,y+9,2,2);ctx.strokeStyle='#8c4e43';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x+17,y+12,3,0,Math.PI);ctx.stroke();
+ // bottle
+ ctx.fillStyle='#d8f6ff';ctx.strokeStyle='#5eabc4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x+(player.face>0?29:-5),y+25,9,19,3);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fdff';ctx.fillRect(x+(player.face>0?31:-3),y+19,5,7);
+ if(shield>0){ctx.strokeStyle='#79eaffaa';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x+17,y+29,29,35,0,0,Math.PI*2);ctx.stroke();}
+ ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('YANNICK',x+17,y-5);
+}
+function drawEnemy(e){let x=e.x-camera;if(x+e.w<0||x>W)return;ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x+e.w/2,e.y+e.h,e.w*.48,4,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=e.color;ctx.beginPath();ctx.roundRect(x+5,e.y+18,e.w-10,e.h-18,8);ctx.fill();ctx.fillStyle=e.hair;ctx.beginPath();ctx.arc(x+e.w/2,e.y+13,e.w*.31,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#f0bd91';ctx.beginPath();ctx.arc(x+e.w/2,e.y+16,e.w*.28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#172238';ctx.fillRect(x+e.w*.36,e.y+15,3,3);ctx.fillRect(x+e.w*.61,e.y+15,3,3);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(e.type,x+e.w/2,e.y-5);
+ ctx.fillStyle='#182541';ctx.fillRect(x+5,e.y+e.h-10,e.w-10,7);ctx.fillStyle='#ff8798';ctx.fillRect(x+5,e.y+e.h-10,(e.w-10)*.7,7);
+}
+function drawPickup(p){if(p.got)return;let y=p.y+Math.sin((frame+p.bob)*.08)*5,x=p.x-camera;if(x<-30||x>W+30)return;ctx.save();ctx.translate(x+12,y+12);ctx.rotate(Math.sin(frame*.04)*.15);
+ if(p.type==='juice'){ctx.fillStyle='#f8fbff';ctx.shadowColor='#fff';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b5e9ff';ctx.beginPath();ctx.arc(-2,-2,3,0,Math.PI*2);ctx.fill();}
+ else if(p.type==='star'){ctx.fillStyle='#ffdf69';ctx.shadowColor='#ffdf69';ctx.shadowBlur=12;ctx.font='bold 25px serif';ctx.textAlign='center';ctx.fillText('★',0,8);}
+ else if(p.type==='shield'){ctx.fillStyle='#7ce8ff';ctx.font='24px serif';ctx.textAlign='center';ctx.fillText('🛡',0,8);}
+ else{ctx.fillStyle='#c9a4ff';ctx.font='24px serif';ctx.textAlign='center';ctx.fillText('⚡',0,8);}
+ ctx.restore();}
+function drawGoal(){let x=goal.x-camera;ctx.fillStyle=goal.open?'#c7f5ff':'#43516f';ctx.shadowColor=goal.open?'#aaf4ff':'transparent';ctx.shadowBlur=goal.open?25:0;ctx.beginPath();ctx.ellipse(x+28,goal.y+37,27,37,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=goal.open?'#fff':'#9ba8c4';ctx.beginPath();ctx.ellipse(x+28,goal.y+37,16,27,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(goal.open?'EXIT':'5 DROPS',x+28,goal.y-8);}
+function draw(){
+ drawBackground();ctx.save();for(const p of platforms)drawPlatform(p);drawGoal();for(const p of pickups)drawPickup(p);for(const e of enemies)if(e.alive)drawEnemy(e);drawYannick();
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/30);ctx.fillStyle=p.color;ctx.fillRect(p.x-camera,p.y,4,4);}ctx.globalAlpha=1;ctx.restore();
+ // bottle progress bar
+ ctx.fillStyle='#0a1429bb';ctx.beginPath();ctx.roundRect(18,18,190,35,9);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillText('MYSTERY JUICE',29,32);ctx.fillStyle='#52627e';ctx.fillRect(29,38,166,7);ctx.fillStyle='#f7fbff';ctx.fillRect(29,38,166*Math.min(1,juice/5),7);
+ if(messageTimer>0){ctx.fillStyle='#101a35bb';ctx.beginPath();ctx.roundRect(W/2-160,18,320,34,10);ctx.fill();ctx.fillStyle='#fff0a8';ctx.textAlign='center';ctx.font='bold 14px system-ui';ctx.fillText(message,W/2,40);}
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyR'&&(state==='over'||state==='won'))start();});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+ui('startBtn').onclick=start;
+resetPlayer();build(0);state='title';loop();
+})();
+</script>
+</body>
+</html>
