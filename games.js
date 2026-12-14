@@ -18,5 +18,6 @@ window.PLAYZONE_GAMES = [
   {id:"game", title:"Giel vs the Boys", category:"#1 Game", description:"Fight all the Giels", emoji:"🗿", color:"linear-gradient(135deg,#66TTE4,#FFE889)", file:"games/game.html"},
   {id:"low-poly-brawl (3)", title:"BAB", category:"WITH FRIENDS", description:"Better ABA", emoji:"💥", color:"linear-gradient(135deg,#EER456,#AA5566)", file:"games/low-poly-brawl (3).html"},
   {id:"aeon-reborn (2)", title:"Adventure Time", category:"ADVENTURE", description:"I dunno", emoji:"✨", color:"linear-gradient(135deg,#D397FA,#89E3D6)", file:"games/aeon-reborn (2).html"},
-  {id:"takaba-brawl (5)", title:"PeePeePooPoo Town", category:"ADVENTURE", description:"Create your own Bati Boy", emoji:"🧙", color:"linear-gradient(135deg,#00C32E,#9DD9EF)", file:"games/takaba-brawl (5).html"}
+  {id:"takaba-brawl (5)", title:"PeePeePooPoo Town", category:"ADVENTURE", description:"Create your own Bati Boy", emoji:"🧙", color:"linear-gradient(135deg,#00C32E,#9DD9EF)", file:"games/takaba-brawl (5).html"},
+  {id:"yannicks_mystery_juice", title:"Yannick's Mystery Juice", category:"Mystery Juice", description:"Collect all the Mystery juice", emoji:"🥛", color:"linear-gradient(135deg,#FFFFFF,#FFFFFF)", file:"games/yannicks_mystery_juice.html"}
 ];
