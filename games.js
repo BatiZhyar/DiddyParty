@@ -20,5 +20,6 @@ window.PLAYZONE_GAMES = [
   {id:"aeon-reborn (2)", title:"Adventure Time", category:"ADVENTURE", description:"I dunno", emoji:"✨", color:"linear-gradient(135deg,#D397FA,#89E3D6)", file:"games/aeon-reborn (2).html"},
   {id:"takaba-brawl (5)", title:"PeePeePooPoo Town", category:"ADVENTURE", description:"Create your own Bati Boy", emoji:"🧙", color:"linear-gradient(135deg,#00C32E,#9DD9EF)", file:"games/takaba-brawl (5).html"},
   {id:"yannicks_mystery_juice", title:"Yannick's Mystery Juice", category:"Mystery Juice", description:"Collect all the Mystery juice", emoji:"🥛", color:"linear-gradient(135deg,#FFFFFF,#FFFFFF)", file:"games/yannicks_mystery_juice.html"},
-  {id:"Pixel_Clash_updated", title:"Poepneus Clash", category:"PVP", description:"De beter stickmanclash", emoji:"💩", color:"linear-gradient(135deg,#AA65EE,#888889)", file:"games/Pixel_Clash_updated.html"}
+  {id:"Pixel_Clash_updated", title:"Poepneus Clash", category:"PVP", description:"De beter stickmanclash", emoji:"💩", color:"linear-gradient(135deg,#AA65EE,#888889)", file:"games/Pixel_Clash_updated.html"},
+  {id:"monkey-game", title:"Monkey Game test", category:"Monkey", description:"Moet nog beetje verbeteren enzo je weet wel", emoji:"🐵", color:"linear-gradient(135deg,#AA65EE,#888889)", file:"games/monkey-game.html"}
 ];
